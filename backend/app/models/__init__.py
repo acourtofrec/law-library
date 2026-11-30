@@ -1,0 +1,28 @@
+"""Import every model so Alembic sees the whole schema."""
+from app.models.accounts import (  # noqa: F401
+    AuthSession, ChurchMember, MfaCredential, Notification, NotificationPreference,
+    RequestLog, SmsSubscription, User, VerificationCode,
+)
+from app.models.agreements import AgreementAcceptance, AgreementVersion  # noqa: F401
+from app.models.billing import (  # noqa: F401
+    DailyCaseCounter, Payment, PaywallEvent, Subscription, Tier, TierPrice,
+)
+from app.models.community import (  # noqa: F401
+    BoardCategory, BoardLike, BoardMention, BoardPost, BoardReport, BoardRule, BoardThread,
+    ModerationAction,
+)
+from app.models.library import (  # noqa: F401
+    ChecklistTemplate, Citation, Court, DeadlineRule, DocumentChunk, DocumentSubject,
+    EducationItem, Jurisdiction, LibraryDocument, SavedDocument, Subject,
+)
+from app.models.matters import (  # noqa: F401
+    AgentJob, AttorneyReferral, ChecklistItem, Deadline, FolderKey, Intake, KeyUnlockEvent,
+    Matter, MatterOption, UploadSession, UserDocument,
+)
+from app.models.messaging import Message, MessageThread  # noqa: F401
+from app.models.publishing import AuditEvent, PublishedRecord, WebhookDelivery  # noqa: F401
+from app.models.special_master import (  # noqa: F401
+    AvailabilitySlot, EcclesiasticalRecord, SessionCredit, SpecialMaster, SpecialMasterSession,
+)
+
+from app.db.base import Base  # noqa: E402,F401

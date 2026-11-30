@@ -1,0 +1,212 @@
+# A Court of Record Administrative Services — production stack
+# Host: Tier 2 gram-headless (10.10.0.12), rootless Docker.
+# Under rootless Docker the container's root user IS the host user (UID 1000),
+# so CONTAINER_USER defaults to 0:0. With ordinary (rootful) Docker set it to 1000:1000.
+# The website is reached only through the Cloudflare Tunnel; no web ports are
+# published on the host. Video (Jitsi) is optional: start it with
+#   docker compose --profile video up -d
+# The UPS shutdown script runs `docker compose stop -t 15`.
+
+name: court-of-record
+
+x-app-env: &app-env
+  env_file: .env
+  restart: unless-stopped
+  stop_grace_period: 15s
+  networks: [cor_internal]
+
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.0-pg16
+    <<: *app-env
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    command:
+      - postgres
+      - -c
+      - idle_in_transaction_session_timeout=30s
+      - -c
+      - shared_buffers=2GB
+      - -c
+      - max_connections=200
+    volumes:
+      - ${POSTGRES_DATA_PATH:-./data/postgres}:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7.4-alpine
+    <<: *app-env
+    command: ["redis-server", "--appendonly", "yes", "--dir", "/data"]
+    volumes:
+      - ./data/redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # One-shot job: applies database migrations, then exits.
+  migrate:
+    build: ./backend
+    image: court-of-record/backend:latest
+    <<: *app-env
+    user: "${CONTAINER_USER:-0:0}"
+    restart: "no"
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  backend:
+    build: ./backend
+    image: court-of-record/backend:latest
+    <<: *app-env
+    user: "${CONTAINER_USER:-0:0}"
+    command:
+      - uvicorn
+      - app.main:app
+      - --host=0.0.0.0
+      - --port=8000
+      - --proxy-headers
+      - --forwarded-allow-ips=*
+      - --timeout-graceful-shutdown=10
+    volumes:
+      - ${ARCHIVE_STORAGE_PATH}:/archive
+      - ${LIBRARY_SOURCE_PATH}:/library_source:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz',timeout=3).status==200 else 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  # Background jobs (PDF assembly, OCR, purges, alerts) — same image.
+  worker:
+    image: court-of-record/backend:latest
+    <<: *app-env
+    user: "${CONTAINER_USER:-0:0}"
+    command: ["python", "-m", "app.worker"]
+    volumes:
+      - ${ARCHIVE_STORAGE_PATH}:/archive
+      - ${LIBRARY_SOURCE_PATH}:/library_source:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    image: court-of-record/frontend:latest
+    <<: *app-env
+    user: "${CONTAINER_USER:-0:0}"
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: 0.0.0.0
+      INTERNAL_API_URL: http://backend:8000
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:3000/',r=>process.exit(r.statusCode<500?0:1)).on('error',()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  cloudflared:
+    image: cloudflare/cloudflared:2025.11.1
+    <<: *app-env
+    command: ["tunnel", "--no-autoupdate", "run", "--token", "${TUNNEL_TOKEN}"]
+    depends_on:
+      frontend:
+        condition: service_healthy
+
+  # ---------------- Video: special master sessions (profile "video") -------
+  jitsi-web:
+    image: jitsi/web:${JITSI_IMAGE_TAG}
+    profiles: ["video"]
+    <<: *app-env
+    environment:
+      PUBLIC_URL: ${JITSI_PUBLIC_URL}
+      ENABLE_AUTH: "1"
+      AUTH_TYPE: jwt
+      JWT_APP_ID: ${JITSI_APP_ID}
+      JWT_APP_SECRET: ${JITSI_APP_SECRET}
+      DISABLE_HTTPS: "1"
+      ENABLE_HTTP_REDIRECT: "0"
+      XMPP_DOMAIN: meet.jitsi
+      XMPP_AUTH_DOMAIN: auth.meet.jitsi
+      XMPP_BOSH_URL_BASE: http://jitsi-prosody:5280
+      XMPP_MUC_DOMAIN: muc.meet.jitsi
+      TZ: ${APP_TIMEZONE}
+    volumes:
+      - ./data/jitsi/web:/config
+
+  jitsi-prosody:
+    image: jitsi/prosody:${JITSI_IMAGE_TAG}
+    profiles: ["video"]
+    <<: *app-env
+    environment:
+      ENABLE_AUTH: "1"
+      AUTH_TYPE: jwt
+      JWT_APP_ID: ${JITSI_APP_ID}
+      JWT_APP_SECRET: ${JITSI_APP_SECRET}
+      JICOFO_AUTH_PASSWORD: ${JICOFO_AUTH_PASSWORD}
+      JVB_AUTH_PASSWORD: ${JVB_AUTH_PASSWORD}
+      XMPP_DOMAIN: meet.jitsi
+      XMPP_AUTH_DOMAIN: auth.meet.jitsi
+      XMPP_MUC_DOMAIN: muc.meet.jitsi
+      XMPP_INTERNAL_MUC_DOMAIN: internal-muc.meet.jitsi
+      TZ: ${APP_TIMEZONE}
+    volumes:
+      - ./data/jitsi/prosody:/config
+
+  jitsi-jicofo:
+    image: jitsi/jicofo:${JITSI_IMAGE_TAG}
+    profiles: ["video"]
+    <<: *app-env
+    environment:
+      JICOFO_AUTH_PASSWORD: ${JICOFO_AUTH_PASSWORD}
+      XMPP_DOMAIN: meet.jitsi
+      XMPP_AUTH_DOMAIN: auth.meet.jitsi
+      XMPP_INTERNAL_MUC_DOMAIN: internal-muc.meet.jitsi
+      XMPP_MUC_DOMAIN: muc.meet.jitsi
+      XMPP_SERVER: jitsi-prosody
+      TZ: ${APP_TIMEZONE}
+    volumes:
+      - ./data/jitsi/jicofo:/config
+    depends_on: [jitsi-prosody]
+
+  jitsi-jvb:
+    image: jitsi/jvb:${JITSI_IMAGE_TAG}
+    profiles: ["video"]
+    <<: *app-env
+    # Media must reach the internet directly; the tunnel carries only the web page.
+    ports:
+      - "${JVB_UDP_PORT:-10000}:10000/udp"
+    environment:
+      JVB_AUTH_PASSWORD: ${JVB_AUTH_PASSWORD}
+      JVB_ADVERTISE_IPS: ${JVB_ADVERTISE_IPS}
+      XMPP_AUTH_DOMAIN: auth.meet.jitsi
+      XMPP_INTERNAL_MUC_DOMAIN: internal-muc.meet.jitsi
+      XMPP_SERVER: jitsi-prosody
+      PUBLIC_URL: ${JITSI_PUBLIC_URL}
+      TZ: ${APP_TIMEZONE}
+    volumes:
+      - ./data/jitsi/jvb:/config
+    depends_on: [jitsi-prosody]
+
+networks:
+  cor_internal:
+    driver: bridge
