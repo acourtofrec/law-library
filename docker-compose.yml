@@ -78,6 +78,9 @@ services:
       - --proxy-headers
       - --forwarded-allow-ips=*
       - --timeout-graceful-shutdown=10
+    # Agent API for GRAM on the cluster network only (never through the tunnel)
+    ports:
+      - "${INTERNAL_API_BIND:-10.10.0.12}:${INTERNAL_API_PORT:-8001}:8000"
     volumes:
       - ${ARCHIVE_STORAGE_PATH}:/archive
       - ${LIBRARY_SOURCE_PATH}:/library_source:ro

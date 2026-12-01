@@ -3,8 +3,8 @@
 Law library, research assistant and document tools for self-represented people.
 Self-hosted on the church's own server; reached through a Cloudflare Tunnel.
 
-**Build status:** Stage 1 of 3 — file layout, settings template, Docker setup and the full database.
-Stage 2 (backend API) and Stage 3 (website and installable phone app) follow after review.
+**Build status:** Stages 1 and 2 of 3 done — file layout, settings, Docker, full database, and the backend API
+(16 automated tests passing). Stage 3 (website and installable phone app) is next.
 
 The design decisions behind this code are recorded in the Drive document
 *Website and App Understanding – Working Protocol* (§2 Decisions, §14 Site map).
@@ -51,6 +51,35 @@ Built-in protections:
 - **No Social Security numbers are collected.** There is no column for one.
 - **Prices are data, not code.** The launch prices (GRAM, 2026-11-30) are loaded by migration 0002
   and can be changed without reprogramming.
+
+## The backend API (stage 2)
+
+All public routes are under `/api/v1`. Outside production, the full interactive list is at `/api/docs`.
+
+| Area | What it does |
+|---|---|
+| `/auth` | Register (18+, AG1 required), email verification, sign-in, text code / authenticator second step, password reset |
+| `/account` | Profile, language, phone, authenticator app, agreements signed, notifications, previous requests |
+| `/library` | Search (words and citations), case pages with status, citations and "Cited by", 3 free cases a day (P1), saved list, home-page data, education shelf |
+| `/matters`, `/documents`, `/deadlines`, `/referrals` | Intake, checklist, resumable uploads, encrypted folders, GRAM options (affidavits first, P3), deadlines with rule warnings, attorney referrals |
+| `/billing` | Tiers and prices, checkout (stub until a processor is chosen), webhooks, online cancellation, receipts |
+| `/board` | Community board: rules checkbox, threads, replies, likes, @mentions, reports, moderation |
+| `/special-master` | Calendar, session requests (included or paid, P4/P5), confirm/decline with next open times, Jitsi video tokens, ecclesiastical records |
+| `/messages` | Threads with GRAM and special masters (encrypted) |
+| `/admin` | Held-item approvals, future-dated prices with subscriber notice, agreement versions, church member list, staff roles |
+| `/api/internal/agent` | GRAM's agents only (key + cluster network): job queue, intake queue, folder unlock / hand-off / relock (logged), fulfill (checklist, options, documents), publish (split rule), library import |
+
+The worker runs: GRAM webhooks (signed, retried), email/text delivery, 3-hour re-alerts for held items,
+90-day folder deletion with a 14-day warning, one-year board purge, one-year account deactivation,
+abandoned-upload cleanup and deadline reminders.
+
+### Running the tests
+
+```bash
+cd backend
+pip install -r requirements-dev.txt
+TEST_DATABASE_URL=postgresql+asyncpg://USER:PASS@HOST:5432/cor_test pytest
+```
 
 ## Installing on the server (gram-headless, 10.10.0.12)
 

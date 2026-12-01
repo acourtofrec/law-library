@@ -1,0 +1,316 @@
+"""Internal agent API for GRAM's agents (intake, drafting, courier, adversary).
+
+Reachable only on the cluster network with Bearer AGENT_MASTER_KEY; never
+routed through the public website. Folder access: an agent unlocks one
+matter's folder for a stated purpose; every unlock is logged; the key passes
+with the matter on hand-offs (2026-11-29).
+"""
+import base64
+import json
+import uuid
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import Response
+from pydantic import BaseModel, Field
+from sqlalchemy import select, text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.deps import DB, require_agent
+from app.core.config import get_settings
+from app.core.crypto import decrypt
+from app.models.accounts import Notification, Role, User
+from app.models.library import Citation, LibraryDocument
+from app.models.matters import (
+    AgentJob, AgentName, ChecklistItem, DocStage, Intake, KeyUnlockEvent, Matter, MatterOption, MatterStatus,
+    UserDocument,
+)
+from app.models.publishing import AUTO_PUBLISH_KINDS, PublishedRecord, PublishStatus
+from app.services import storage
+from app.services.audit import audit, notify_gram
+from app.services.messaging_out import send_email
+
+router = APIRouter(prefix="/internal/agent", tags=["internal agent"])
+AGENT = Depends(require_agent)
+
+
+@router.get("/healthz")
+async def healthz(agent: str = AGENT):
+    return {"status": "ok"}
+
+
+@router.get("/readyz")
+async def readyz(agent: str = AGENT, db: AsyncSession = DB):
+    await db.execute(text("SELECT 1"))
+    return {"status": "ready"}
+
+
+@router.get("/jobs")
+async def jobs(agent_name: AgentName | None = None, agent: str = AGENT, db: AsyncSession = DB):
+    q = select(AgentJob).where(AgentJob.status == "queued")
+    if agent_name:
+        q = q.where(AgentJob.agent == agent_name)
+    rows = (await db.execute(q.order_by(AgentJob.created_at).limit(50))).scalars()
+    return [{"id": str(j.id), "agent": j.agent.value, "kind": j.kind, "matter_id": str(j.matter_id) if j.matter_id else None,
+             "payload": j.payload, "attempts": j.attempts} for j in rows]
+
+
+@router.get("/intake-queue")
+async def intake_queue(agent: str = AGENT, db: AsyncSession = DB):
+    rows = (await db.execute(select(Intake).where(Intake.submitted_at.is_not(None), Intake.picked_up_at.is_(None))
+                             .order_by(Intake.submitted_at).limit(50))).scalars()
+    return [{"intake_id": str(i.id), "matter_id": str(i.matter_id), "submitted_at": i.submitted_at} for i in rows]
+
+
+class UnlockIn(BaseModel):
+    agent: AgentName
+    purpose: str = Field(min_length=3, max_length=200)
+
+
+@router.post("/matters/{matter_id}/unlock")
+async def unlock(matter_id: uuid.UUID, body: UnlockIn, agent: str = AGENT, db: AsyncSession = DB):
+    """Opens one matter's folder for one agent; returns intake answers and the file list."""
+    m = await db.get(Matter, matter_id)
+    if not m or m.status == MatterStatus.PURGED:
+        raise HTTPException(404, "Not found")
+    if m.current_agent and m.current_agent != body.agent.value:
+        raise HTTPException(409, f"Matter is held by the {m.current_agent} agent; hand it off first.")
+    fk, _ = await storage.folder_key_for(db, m.user_id)
+    ev = KeyUnlockEvent(folder_key_id=fk.id, matter_id=m.id, agent=body.agent.value, purpose=body.purpose)
+    db.add(ev)
+    m.current_agent = body.agent.value
+    intake = (await db.execute(select(Intake).where(Intake.matter_id == m.id))).scalar_one_or_none()
+    if intake and intake.picked_up_at is None:
+        intake.picked_up_at = datetime.now(timezone.utc)
+    docs = (await db.execute(select(UserDocument).where(UserDocument.matter_id == m.id,
+                                                        UserDocument.deleted_at.is_(None)))).scalars().all()
+    await db.commit()
+    return {
+        "unlock_id": str(ev.id), "matter": {"id": str(m.id), "title": m.title, "stage": m.stage,
+                                            "control_level": m.user_control_level},
+        "intake": json.loads(decrypt(intake.answers_encrypted)) if intake else None,
+        "documents": [{"id": str(d.id), "filename": d.filename, "origin": d.origin, "size": d.size_bytes} for d in docs],
+    }
+
+
+async def _open_unlock(db: AsyncSession, unlock_id: uuid.UUID, matter_id: uuid.UUID) -> KeyUnlockEvent:
+    ev = await db.get(KeyUnlockEvent, unlock_id)
+    if not ev or ev.matter_id != matter_id or ev.relocked_at or ev.handed_off_to:
+        raise HTTPException(403, "Unlock the matter first.")
+    return ev
+
+
+@router.get("/matters/{matter_id}/documents/{doc_id}")
+async def get_document(matter_id: uuid.UUID, doc_id: uuid.UUID, unlock_id: uuid.UUID,
+                       agent: str = AGENT, db: AsyncSession = DB):
+    await _open_unlock(db, unlock_id, matter_id)
+    d = await db.get(UserDocument, doc_id)
+    if not d or d.matter_id != matter_id:
+        raise HTTPException(404, "Not found")
+    _, key = await storage.folder_key_for(db, d.user_id)
+    data = await storage.read_decrypted(d.storage_path, key)
+    if d.stage == DocStage.SUBMITTED:
+        d.stage = DocStage.AGENT_REVIEW
+    await db.commit()
+    return Response(data, media_type=d.mime_type)
+
+
+class HandoffIn(BaseModel):
+    unlock_id: uuid.UUID
+    to_agent: AgentName
+    reason: str = Field(min_length=3, max_length=300)
+
+
+@router.post("/matters/{matter_id}/handoff")
+async def handoff(matter_id: uuid.UUID, body: HandoffIn, agent: str = AGENT, db: AsyncSession = DB):
+    """Reworks and bot failures: the key passes with the matter, logged."""
+    ev = await _open_unlock(db, body.unlock_id, matter_id)
+    ev.handed_off_to, ev.relocked_at = body.to_agent.value, datetime.now(timezone.utc)
+    m = await db.get(Matter, matter_id)
+    m.current_agent = body.to_agent.value
+    db.add(AgentJob(matter_id=m.id, agent=body.to_agent, kind="handoff",
+                    payload={"from": ev.agent, "reason": body.reason}))
+    await db.commit()
+    return {"held_by": m.current_agent}
+
+
+@router.post("/matters/{matter_id}/relock")
+async def relock(matter_id: uuid.UUID, unlock_id: uuid.UUID, agent: str = AGENT, db: AsyncSession = DB):
+    ev = await _open_unlock(db, unlock_id, matter_id)
+    ev.relocked_at = datetime.now(timezone.utc)
+    await db.commit()
+    return {"relocked": True}
+
+
+class ChecklistOut(BaseModel):
+    name: str
+    rule_citation: str | None = None
+    where_to_get: str | None = None
+
+
+class OptionOut(BaseModel):
+    group: str
+    code: str
+    title: str
+    rule_citation: str | None = None
+    recommended: bool = False
+    recommended_reason: str | None = None
+
+
+class ProducedDoc(BaseModel):
+    filename: str
+    content_base64: str
+    mime_type: str = "application/pdf"
+
+
+class FulfillIn(BaseModel):
+    unlock_id: uuid.UUID
+    checklist: list[ChecklistOut] | None = None
+    options: list[OptionOut] | None = None
+    documents: list[ProducedDoc] | None = None
+    job_id: uuid.UUID | None = None
+    message_to_user: str | None = Field(None, max_length=2000)
+
+
+@router.post("/matters/{matter_id}/fulfill")
+async def fulfill(matter_id: uuid.UUID, body: FulfillIn, agent: str = AGENT, db: AsyncSession = DB):
+    """Agents deliver checklist items, the options list, or produced documents."""
+    await _open_unlock(db, body.unlock_id, matter_id)
+    m = await db.get(Matter, matter_id)
+    if body.checklist is not None:
+        for i, c in enumerate(body.checklist):
+            db.add(ChecklistItem(matter_id=m.id, name=c.name, rule_citation=c.rule_citation,
+                                 where_to_get=c.where_to_get, position=i))
+    if body.options is not None:
+        # Affidavits first, then grouped by kind (site map D7)
+        ordered = sorted(body.options, key=lambda o: (0 if "affidavit" in o.group.lower() else 1, o.group))
+        for i, o in enumerate(ordered):
+            db.add(MatterOption(matter_id=m.id, group=o.group, code=o.code, title=o.title,
+                                rule_citation=o.rule_citation, recommended=o.recommended,
+                                recommended_reason=o.recommended_reason, position=i))
+        m.status = MatterStatus.OPTIONS_READY
+    if body.documents:
+        _, key = await storage.folder_key_for(db, m.user_id)
+        for d in body.documents:
+            data = base64.b64decode(d.content_base64)
+            doc_id = uuid.uuid4()
+            rel, digest = await storage.write_encrypted(m.user_id, doc_id, data, key)
+            db.add(UserDocument(id=doc_id, user_id=m.user_id, matter_id=m.id, origin="produced",
+                                filename=d.filename, storage_path=rel, mime_type=d.mime_type,
+                                size_bytes=len(data), sha256=digest, stage=DocStage.READY, tool_created=True))
+        m.status = MatterStatus.READY
+    if body.job_id:
+        job = await db.get(AgentJob, body.job_id)
+        if job:
+            job.status = "done"
+    if body.message_to_user or body.options is not None or body.documents:
+        db.add(Notification(user_id=m.user_id, kind="matter_update", title=f"Update: {m.title[:80]}",
+                            body=body.message_to_user, link=f"/matters/{m.id}", send_email=True))
+    await db.commit()
+    return {"status": m.status.value}
+
+
+class JobUpdate(BaseModel):
+    status: str = Field(pattern="^(running|done|failed)$")
+    result: dict | None = None
+
+
+@router.post("/jobs/{job_id}")
+async def update_job(job_id: uuid.UUID, body: JobUpdate, agent: str = AGENT, db: AsyncSession = DB):
+    job = await db.get(AgentJob, job_id)
+    if not job:
+        raise HTTPException(404, "Not found")
+    job.status, job.result = body.status, body.result
+    job.attempts += 1 if body.status == "running" else 0
+    await db.commit()
+    return {"ok": True}
+
+
+class PublishIn(BaseModel):
+    kind: str = Field(pattern="^(notice|article|fee_schedule|new_case_banner|case_counter|landmark|banner)$")
+    slug: str = Field(min_length=3, max_length=200)
+    title: str = Field(min_length=1, max_length=300)
+    body: str
+    language: str = "en"
+    jurisdiction_code: str | None = None
+    data: dict = {}
+    source_citation: str | None = None
+
+
+@router.post("/publish", status_code=201)
+async def publish(body: PublishIn, agent: str = AGENT, db: AsyncSession = DB):
+    """Split rule: case counter and new-case banners from an official source go live now;
+    everything else waits for the administrator, who is alerted at once and every 3 hours."""
+    now = datetime.now(timezone.utc)
+    auto = body.kind in AUTO_PUBLISH_KINDS and bool(body.source_citation)
+    rec = (await db.execute(select(PublishedRecord).where(PublishedRecord.slug == body.slug))).scalar_one_or_none()
+    if rec is None:
+        rec = PublishedRecord(slug=body.slug)
+        db.add(rec)
+    rec.kind, rec.title, rec.body, rec.language = body.kind, body.title, body.body, body.language
+    rec.jurisdiction_code, rec.data, rec.source_citation = body.jurisdiction_code, body.data, body.source_citation
+    rec.created_by_agent, rec.auto_publish = agent, auto
+    if auto:
+        rec.status, rec.published_at = PublishStatus.PUBLISHED, now
+    else:
+        rec.status, rec.first_alert_at, rec.last_alert_at, rec.alert_count = PublishStatus.PENDING_APPROVAL, now, now, 1
+        admins = (await db.execute(select(User.id).where(User.role == Role.ADMIN))).scalars().all()
+        for uid in admins:
+            db.add(Notification(user_id=uid, kind="publish_approval", title=f"Approval needed: {body.title[:120]}",
+                                link="/admin/publish-queue", send_email=True, send_sms=True))
+        await notify_gram(db, "publish.pending", {"slug": body.slug, "kind": body.kind})
+    await audit(db, "agent.publish", actor_type="agent", actor_id=agent, target_id=body.slug, auto=auto)
+    await db.commit()
+    if not auto and get_settings().admin_alert_email:
+        await send_email(get_settings().admin_alert_email, "Approval needed on the site",
+                         f"{body.kind}: {body.title}\nOpen the admin publish queue to approve or reject.")
+    return {"status": rec.status.value}
+
+
+class LibraryUpsert(BaseModel):
+    catalog_id: str
+    kind: str
+    title: str
+    jurisdiction_code: str | None = None
+    decision_date: str | None = None
+    standard_citation: str | None = None
+    parallel_citations: list[str] = []
+    summary: str | None = None
+    summary_source_note: str | None = None
+    full_text: str | None = None
+    status: str | None = None
+    status_source_citation: str | None = None
+    cites: list[str] = []
+    is_landmark: bool | None = None
+
+
+@router.post("/library/documents")
+async def upsert_library(body: LibraryUpsert, agent: str = AGENT, db: AsyncSession = DB):
+    """Library import from the catalog (WS-001..WS-006). Idempotent on catalog_id."""
+    from datetime import date as _date
+    from app.models.library import DocKind, Jurisdiction, LegalStatus
+    d = (await db.execute(select(LibraryDocument).where(LibraryDocument.catalog_id == body.catalog_id))).scalar_one_or_none()
+    if d is None:
+        d = LibraryDocument(catalog_id=body.catalog_id)
+        db.add(d)
+    d.kind, d.title = DocKind(body.kind), body.title
+    if body.jurisdiction_code:
+        j = (await db.execute(select(Jurisdiction).where(Jurisdiction.code == body.jurisdiction_code.upper()))).scalar_one_or_none()
+        d.jurisdiction_id = j.id if j else None
+    d.decision_date = _date.fromisoformat(body.decision_date) if body.decision_date else None
+    d.standard_citation, d.parallel_citations = body.standard_citation, body.parallel_citations
+    d.summary, d.summary_source_note, d.full_text = body.summary, body.summary_source_note, body.full_text
+    if body.status:
+        d.status, d.status_source_citation = LegalStatus(body.status), body.status_source_citation
+        d.status_checked_at = datetime.now(timezone.utc)
+    if body.is_landmark is not None:
+        d.is_landmark = body.is_landmark
+    await db.flush()
+    if body.cites:
+        from sqlalchemy import delete
+        await db.execute(delete(Citation).where(Citation.citing_document_id == d.id))
+        for c in body.cites:
+            target = (await db.execute(select(LibraryDocument.id).where(LibraryDocument.standard_citation == c))).scalar()
+            db.add(Citation(citing_document_id=d.id, cited_document_id=target, cited_text=c, normalized=c))
+    await db.commit()
+    return {"id": str(d.id)}
