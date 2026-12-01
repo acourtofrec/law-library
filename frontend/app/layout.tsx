@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   openGraph: { type: "website", siteName: "A Court of Record Administrative Services" },
 };
 
-export const viewport: Viewport = { themeColor: "#1f2f4f", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#1f2f4f", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

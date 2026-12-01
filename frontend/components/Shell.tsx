@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
@@ -12,6 +12,8 @@ export default function Shell({ children }: { children: ReactNode }) {
   const { me, refresh } = useSession();
   const path = usePathname();
   const router = useRouter();
+  const [more, setMore] = useState(false);
+  useEffect(() => setMore(false), [path]);
 
   useEffect(() => {
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
@@ -36,19 +38,20 @@ export default function Shell({ children }: { children: ReactNode }) {
   ] : [];
   const bottom = [
     ["/", t("nav.home"), "⌂"], ["/search", t("nav.search"), "⌕"], ["/matters", t("nav.matters"), "▤"],
-    ["/board", t("nav.board"), "☰"], [me ? "/account" : "/signin", me ? t("nav.account") : t("nav.signin"), "◉"],
+    ["/board", t("nav.board"), "☰"],
   ];
+  if (!me) mine.push(["/signin", t("nav.signin")]);
 
   return (
     <>
       <div className="site-bg" aria-hidden />
-      <div className="site-content min-h-screen flex flex-col pb-16 sm:pb-0">
+      <div className="site-content min-h-screen flex flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
         <header className="bg-navy text-white">
           <div className="mx-auto max-w-6xl px-4 py-3 flex items-center gap-4">
             <Link href="/" className="font-serif text-lg font-bold leading-tight">
               A Court of Record<span className="block text-xs font-normal text-gold">Administrative Services</span>
             </Link>
-            <nav className="hidden sm:flex flex-wrap gap-3 text-sm ml-auto">
+            <nav className="hidden lg:flex flex-wrap gap-3 text-sm ml-auto">
               {[...top, ...mine].map(([href, label]) => (
                 <Link key={href} href={href} className={path === href ? "text-gold" : "hover:text-gold"}>{label}</Link>
               ))}
@@ -63,7 +66,7 @@ export default function Shell({ children }: { children: ReactNode }) {
             </nav>
             <button
               onClick={() => setLang(lang === "en" ? "es" : "en")}
-              className="ml-auto sm:ml-2 rounded border border-white/40 px-2 py-0.5 text-xs"
+              className="ml-auto lg:ml-2 rounded border border-white/40 px-3 py-1.5 text-sm"
               aria-label="Language"
             >
               {lang === "en" ? "Español" : "English"}
@@ -80,12 +83,27 @@ export default function Shell({ children }: { children: ReactNode }) {
           </div>
         </footer>
 
-        <nav className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-navy text-white grid grid-cols-5 text-[11px]">
-          {bottom.map(([href, label, icon]) => (
-            <Link key={label} href={href} className={`flex flex-col items-center py-2 ${path === href ? "text-gold" : ""}`}>
+        {more && (
+          <div className="lg:hidden fixed inset-0 z-40 bg-black/30" onClick={() => setMore(false)}>
+            <div className="absolute bottom-[calc(4rem+env(safe-area-inset-bottom))] inset-x-0 bg-paper rounded-t-2xl p-2 grid grid-cols-2 sm:grid-cols-3 gap-1"
+                 onClick={(e) => e.stopPropagation()}>
+              {[...top, ...mine].filter(([h]) => !bottom.some(([b]) => b === h)).map(([href, label]) => (
+                <Link key={href} href={href} className="rounded-lg px-4 py-3 text-navy font-medium hover:bg-navy/5">{label}</Link>
+              ))}
+              {me ? <button onClick={signOut} className="rounded-lg px-4 py-3 text-left text-navy font-medium">{t("nav.signout")}</button>
+                  : <Link href="/signup" className="rounded-lg px-4 py-3 text-navy font-medium">{t("nav.signup")}</Link>}
+            </div>
+          </div>
+        )}
+        <nav className="lg:hidden fixed bottom-0 inset-x-0 z-50 bg-navy text-white grid grid-cols-5 text-[11px] sm:text-xs pb-[env(safe-area-inset-bottom)]">
+          {bottom.slice(0, 4).map(([href, label, icon]) => (
+            <Link key={label} href={href} className={`flex flex-col items-center justify-center min-h-14 ${path === href ? "text-gold" : ""}`}>
               <span className="text-lg leading-none">{icon}</span>{label}
             </Link>
           ))}
+          <button onClick={() => setMore(!more)} className={`flex flex-col items-center justify-center min-h-14 ${more ? "text-gold" : ""}`} aria-expanded={more}>
+            <span className="text-lg leading-none">⋯</span>{t("nav.more")}
+          </button>
         </nav>
       </div>
       <PaywallModal />

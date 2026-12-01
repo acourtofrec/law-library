@@ -40,9 +40,9 @@ export default function Thread() {
           <p className="text-xs text-black/60">{p.author} · {fmtDate(p.created_at)}</p>
           <p className="whitespace-pre-wrap mt-1">{p.body}</p>
           {me && !p.removed && (
-            <div className="flex gap-3 text-xs mt-2">
-              <button onClick={() => like(p.id)}>♥ {p.likes}</button>
-              <button onClick={() => report(p.id)}>{t("board.report")}</button>
+            <div className="flex gap-2 text-sm mt-2">
+              <button className="btn btn-ghost min-h-11" onClick={() => like(p.id)}>♥ {p.likes}</button>
+              <button className="btn btn-ghost min-h-11" onClick={() => report(p.id)}>{t("board.report")}</button>
             </div>
           )}
         </div>
