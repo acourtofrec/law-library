@@ -3,8 +3,8 @@
 Law library, research assistant and document tools for self-represented people.
 Self-hosted on the church's own server; reached through a Cloudflare Tunnel.
 
-**Build status:** Stages 1 and 2 of 3 done — file layout, settings, Docker, full database, and the backend API
-(16 automated tests passing). Stage 3 (website and installable phone app) is next.
+**Build status:** All 3 stages built — database, backend API (16 automated tests passing), and the website /
+installable phone app in English and Spanish. Next: install on the server and troubleshoot together.
 
 The design decisions behind this code are recorded in the Drive document
 *Website and App Understanding – Working Protocol* (§2 Decisions, §14 Site map).
@@ -51,6 +51,25 @@ Built-in protections:
 - **No Social Security numbers are collected.** There is no column for one.
 - **Prices are data, not code.** The launch prices (GRAM, 2026-11-30) are loaded by migration 0002
   and can be changed without reprogramming.
+
+## The website and phone app (stage 3)
+
+Next.js pages: home (search, the approved price banner, case counter, landmark cases, membership notice),
+search with filters, case pages (status, summary, full text, cites / cited by, save for offline),
+sign-up with AG1 and the 18+ checkbox, sign-in with the second step for each user level, password reset,
+account (plan, online cancellation, receipts, notifications, agreements, previous requests), pricing with
+each tier's agreement, matters (intake, checklist, resumable uploads, options, attorney referral),
+deadlines with rule warnings, community board with the rules checkbox, special master calendar and
+sessions (video by appointment), messages, the education shelf, and administration.
+
+- **Install on a phone:** open the site in the phone's browser and choose *Add to Home Screen* (iPhone:
+  Share → Add to Home Screen; Android: menu → Install app). It opens full-screen like an app, and saved
+  cases can be read without a signal.
+- **Language:** the English / Español button in the header. Spanish wording should be reviewed by a fluent
+  speaker before launch; agreements show in English until a Spanish version is approved.
+- **Background image:** put the approved image at `frontend/public/background.jpg` and rebuild. It stays
+  still while the page scrolls, at 50% fade. Until then the plain parchment tone shows.
+- **Church link:** set `CHURCH_SITE_URL` in `.env` and rebuild for the home-page notice to link to it.
 
 ## The backend API (stage 2)
 

@@ -109,7 +109,10 @@ services:
         condition: service_healthy
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_CHURCH_URL: ${CHURCH_SITE_URL:-}
     image: court-of-record/frontend:latest
     <<: *app-env
     user: "${CONTAINER_USER:-0:0}"

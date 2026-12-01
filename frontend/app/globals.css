@@ -1,0 +1,39 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #1c2230;
+  --color-navy: #1f2f4f;
+  --color-navy-dark: #14203a;
+  --color-gold: #b08d3c;
+  --color-parchment: #f6f1e6;
+  --color-paper: #fffdf8;
+  --font-serif: Georgia, "Times New Roman", serif;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+html, body { min-height: 100%; }
+body { @apply bg-parchment text-ink font-sans; }
+
+/* Near full-screen stationary background (GRAM, 2026-11-28): the image stays put while
+   the page scrolls, at 50% fade. Put the approved image at public/background.jpg;
+   until then a plain parchment tone shows. */
+.site-bg {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background-color: var(--color-parchment);
+  background-image: url("/background.jpg");
+  background-size: cover; background-position: center;
+  opacity: 0.5;
+}
+.site-content { position: relative; z-index: 1; }
+
+.card { @apply bg-paper/95 rounded-xl border border-black/10 shadow-sm p-4; }
+.btn { @apply inline-flex items-center justify-center rounded-lg px-4 py-2 font-medium transition disabled:opacity-50; }
+.btn-primary { @apply bg-navy text-white hover:bg-navy-dark; }
+.btn-ghost { @apply border border-navy/30 text-navy hover:bg-navy/5; }
+.input { @apply w-full rounded-lg border border-black/20 bg-white px-3 py-2 focus:outline-none focus:ring-2 focus:ring-gold; }
+.label { @apply block text-sm font-medium mb-1; }
+.prose-legal { @apply font-serif leading-relaxed; }
+.prose-legal h2 { @apply text-lg font-bold mt-5 mb-2; }
+.prose-legal p { @apply my-2; }
+.prose-legal ul, .prose-legal ol { @apply ml-6 my-2 list-disc; }
+.prose-legal ol { @apply list-decimal; }
