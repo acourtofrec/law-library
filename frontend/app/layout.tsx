@@ -15,11 +15,15 @@ export const metadata: Metadata = {
   openGraph: { type: "website", siteName: "A Court of Record Administrative Services" },
 };
 
-export const viewport: Viewport = { themeColor: "#1f2f4f", width: "device-width", initialScale: 1, viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: [{ media: "(prefers-color-scheme: dark)", color: "#10151f" }, { media: "(prefers-color-scheme: light)", color: "#1f2f4f" }], width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        {/* Set light/dark before the page paints, so there is no flash */}
+        <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}` }} />
+      </head>
       <body>
         <LanguageProvider>
           <SessionProvider>

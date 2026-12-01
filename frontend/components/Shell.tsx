@@ -21,6 +21,17 @@ export default function Shell({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  // Theme: auto (device setting) -> dark -> light
+  const [theme, setTheme] = useState<"auto" | "dark" | "light">("auto");
+  useEffect(() => { try { setTheme((localStorage.getItem("theme") as any) || "auto"); } catch {} }, []);
+  const cycleTheme = () => {
+    const next = theme === "auto" ? "dark" : theme === "dark" ? "light" : "auto";
+    setTheme(next);
+    try { next === "auto" ? localStorage.removeItem("theme") : localStorage.setItem("theme", next); } catch {}
+    const dark = next === "dark" || (next === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.classList.toggle("dark", dark);
+  };
+
   const signOut = async () => {
     try { await api("/auth/logout", { method: "POST" }); } catch {}
     await refresh();
@@ -40,7 +51,6 @@ export default function Shell({ children }: { children: ReactNode }) {
     ["/", t("nav.home"), "⌂"], ["/search", t("nav.search"), "⌕"], ["/matters", t("nav.matters"), "▤"],
     ["/board", t("nav.board"), "☰"],
   ];
-  if (!me) mine.push(["/signin", t("nav.signin")]);
 
   return (
     <>
@@ -64,9 +74,13 @@ export default function Shell({ children }: { children: ReactNode }) {
                 </>
               )}
             </nav>
+            <button onClick={cycleTheme} className="ml-auto lg:ml-2 rounded border border-white/40 px-3 py-1.5 text-sm"
+                    aria-label="Light or dark display" title={theme === "auto" ? "Display: automatic" : theme === "dark" ? "Display: dark" : "Display: light"}>
+              {theme === "auto" ? "◐" : theme === "dark" ? "☾" : "☀"}
+            </button>
             <button
               onClick={() => setLang(lang === "en" ? "es" : "en")}
-              className="ml-auto lg:ml-2 rounded border border-white/40 px-3 py-1.5 text-sm"
+              className="rounded border border-white/40 px-3 py-1.5 text-sm"
               aria-label="Language"
             >
               {lang === "en" ? "Español" : "English"}
@@ -87,7 +101,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           <div className="lg:hidden fixed inset-0 z-40 bg-black/30" onClick={() => setMore(false)}>
             <div className="absolute bottom-[calc(4rem+env(safe-area-inset-bottom))] inset-x-0 bg-paper rounded-t-2xl p-2 grid grid-cols-2 sm:grid-cols-3 gap-1"
                  onClick={(e) => e.stopPropagation()}>
-              {[...top, ...mine].filter(([h]) => !bottom.some(([b]) => b === h)).map(([href, label]) => (
+              {[...top, ...mine, ...(me ? [] : [["/signin", t("nav.signin")]])].filter(([h]) => !bottom.some(([b]) => b === h)).map(([href, label]) => (
                 <Link key={href} href={href} className="rounded-lg px-4 py-3 text-navy font-medium hover:bg-navy/5">{label}</Link>
               ))}
               {me ? <button onClick={signOut} className="rounded-lg px-4 py-3 text-left text-navy font-medium">{t("nav.signout")}</button>

@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Dark mode: follows the phone or computer setting, or the choice made with the header button */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --color-ink: #1c2230;
   --color-navy: #1f2f4f;
@@ -14,16 +17,17 @@
 html, body { min-height: 100%; }
 body { @apply bg-parchment text-ink font-sans; }
 
-/* Near full-screen stationary background (GRAM, 2026-11-28): the image stays put while
-   the page scrolls, at 50% fade. Put the approved image at public/background.jpg;
-   until then a plain parchment tone shows. */
+/* Near full-screen stationary background (GRAM, 2026-11-28): separation of church and state,
+   church on the left, state on the right. Stays still while the page scrolls, at 50% fade.
+   Tall version for phones and portrait tablets, wide version for landscape screens. */
 .site-bg {
   position: fixed; inset: 0; z-index: 0; pointer-events: none;
   background-color: var(--color-parchment);
-  background-image: url("/background.jpg");
+  background-image: url("/background-tall.jpg");
   background-size: cover; background-position: center;
   opacity: 0.5;
 }
+@media (orientation: landscape) { .site-bg { background-image: url("/background-wide.jpg"); } }
 .site-content { position: relative; z-index: 1; }
 
 .card { @apply bg-paper/95 rounded-xl border border-black/10 shadow-sm p-4; }
@@ -38,3 +42,24 @@ body { @apply bg-parchment text-ink font-sans; }
 .prose-legal p { @apply my-2; }
 .prose-legal ul, .prose-legal ol { @apply ml-6 my-2 list-disc; }
 .prose-legal ol { @apply list-decimal; }
+
+/* ---------------- Dark mode ---------------- */
+.dark body { background-color: #10151f; color: #e8e4da; }
+.dark .site-bg { background-color: #10151f; opacity: 0.3; filter: brightness(0.55) sepia(0.2); }
+.dark .card { background-color: rgb(26 32 46 / 0.94); border-color: rgb(255 255 255 / 0.1); }
+.dark .text-navy { color: #d9c08a; }
+.dark .text-ink { color: #e8e4da; }
+.dark [class*="text-black/"] { color: rgb(232 228 218 / 0.7); }
+.dark .input { background-color: #0d121b; color: #e8e4da; border-color: rgb(255 255 255 / 0.2); }
+.dark .input::placeholder { color: rgb(232 228 218 / 0.45); }
+.dark .btn-primary { background-color: #b08d3c; color: #14203a; }
+.dark .btn-primary:hover { background-color: #c7a454; }
+.dark .btn-ghost { border-color: rgb(217 192 138 / 0.4); color: #d9c08a; }
+.dark .bg-paper { background-color: #1a202e; }
+.dark .bg-green-50 { background-color: rgb(20 83 45 / 0.35); }
+.dark .bg-amber-50 { background-color: rgb(120 53 15 / 0.35); }
+.dark .bg-red-50 { background-color: rgb(127 29 29 / 0.35); }
+.dark .text-red-900, .dark .text-amber-900, .dark .text-amber-800 { color: #f3c98b; }
+.dark .text-green-800 { color: #86efac; }
+.dark .border-b { border-color: rgb(255 255 255 / 0.1); }
+.dark .prose-legal a, .dark a.underline { color: #d9c08a; }

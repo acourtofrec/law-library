@@ -67,8 +67,10 @@ sessions (video by appointment), messages, the education shelf, and administrati
   cases can be read without a signal.
 - **Language:** the English / Español button in the header. Spanish wording should be reviewed by a fluent
   speaker before launch; agreements show in English until a Spanish version is approved.
-- **Background image:** put the approved image at `frontend/public/background.jpg` and rebuild. It stays
-  still while the page scrolls, at 50% fade. Until then the plain parchment tone shows.
+- **Background:** the separation of church and state image (church left, state right): `background-tall.jpg`
+  for phones and portrait tablets, `background-wide.jpg` for landscape screens, in `frontend/public/`. It stays
+  still while the page scrolls, at 50% fade. The scripts that build them are in `docs/background/`.
+- **Dark mode:** follows the device's setting; the ◐ / ☾ / ☀ button in the header switches automatic, dark, light.
 - **Church link:** set `CHURCH_SITE_URL` in `.env` and rebuild for the home-page notice to link to it.
 
 ## The backend API (stage 2)
