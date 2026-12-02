@@ -69,7 +69,7 @@ sessions (video by appointment), messages, the education shelf, and administrati
   speaker before launch; agreements show in English until a Spanish version is approved.
 - **Background:** the separation of church and state image (church left, state right): `background-tall.jpg`
   for phones and portrait tablets, `background-wide.jpg` for landscape screens, in `frontend/public/`. It stays
-  still while the page scrolls, at 50% fade. The scripts that build them are in `docs/background/`.
+  still while the page scrolls, at 50% fade. Built by `docs/background/make_background.py` from the uploaded source images.
 - **Dark mode:** follows the device's setting; the ◐ / ☾ / ☀ button in the header switches automatic, dark, light.
 - **Church link:** set `CHURCH_SITE_URL` in `.env` and rebuild for the home-page notice to link to it.
 
