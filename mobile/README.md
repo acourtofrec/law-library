@@ -1,4 +1,4 @@
-# OCR Pro Se Legal Resource — iPhone and Android apps
+# Court of Record — iPhone and Android apps
 
 The apps are a native shell around the live website (`https://acourtofrecord.org`), built with
 Capacitor 9. One set of pages serves the website, iPhone and Android, so every fix to the site reaches
@@ -55,8 +55,7 @@ it does nothing on the ordinary website.
    `store/app-store.md` → TestFlight test → Submit for Review.
 
 ## Decisions needed from GRAM before submission
-1. **App name.** "OCR Pro Se Legal Resource" (as given 2026-12-01). The phone's home screen shows about
-   12 characters, so the icon label will read "OCR Pro Se" unless a shorter label is chosen.
+1. **Store listing truth check.** Every line of `store/DESCRIPTION.md` must be true when submitted.
 2. **Account deletion (both stores require it).** Apple Guideline 5.1.1(v) and Google Play require that a
    user can start deleting their account from inside the app (Google also requires a web link). The site
    currently keeps the profile, contact information and signed agreements permanently (GRAM, 2026-11-06).

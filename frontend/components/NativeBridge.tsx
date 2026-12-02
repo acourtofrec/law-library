@@ -27,7 +27,7 @@ export default function NativeBridge() {
   if (!locked) return null;
   return (
     <div className="fixed inset-0 z-[100] bg-navy flex flex-col items-center justify-center gap-4 text-white">
-      <p className="font-serif text-2xl">OCR Pro Se Legal Resource</p>
+      <p className="font-serif text-2xl">Court of Record</p>
       <button className="btn bg-gold text-navy-dark" onClick={() => unlockApp().then((ok) => ok && setLocked(false))}>Unlock</button>
     </div>
   );

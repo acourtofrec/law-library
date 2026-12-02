@@ -7,7 +7,7 @@ const site = process.env.CAP_SERVER_URL || "https://acourtofrecord.org";
 
 const config: CapacitorConfig = {
   appId: "org.acourtofrecord.app",
-  appName: "OCR Pro Se Legal Resource",
+  appName: "Court of Record",
   webDir: "www", // shown only if the site cannot be reached at first launch
   server: {
     url: site,
@@ -15,7 +15,7 @@ const config: CapacitorConfig = {
     allowNavigation: [new URL(site).hostname, `*.${new URL(site).hostname}`],
     errorPath: "offline.html",
   },
-  ios: { contentInset: "always", scheme: "OCR Pro Se" },
+  ios: { contentInset: "always", scheme: "Court of Record" },
   android: { allowMixedContent: false },
   plugins: {
     SplashScreen: { launchShowDuration: 1200, backgroundColor: "#f6f1e6", showSpinner: false },

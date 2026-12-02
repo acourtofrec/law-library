@@ -1,65 +1,75 @@
-# Store description — DRAFT 1 for GRAM's tweaking (2026-12-01)
+# Store description — DRAFT 2 (GRAM's wording, 2026-12-01)
 
-Used for both the Apple App Store and Google Play. Character limits are shown; counts are for this draft.
+Used for both the Apple App Store and Google Play. Limits and counts are shown.
 
 ---
 
-**App name** (30 max) — 25
-> OCR Pro Se Legal Resource
+**App name** (30 max) — 15
+> Court of Record
 
-**Apple subtitle** (30 max) — 30
-> Law library & tools for pro se
+**Apple subtitle** (30 max) — 22
+> Pro Se Legal Resources
 
 **Google Play short description** (80 max) — 80
-> Cases, statutes and court rules, with tools for people who represent themselves.
+> Pro Se Legal Resources: state & federal case law, rules and forms. Powered by AI
 
-**Apple promotional text** (170 max, can be changed any time without review) — 150
-> Search cases, statutes and court rules with citation status, then organize your matter: checklists, camera scanning, deadlines and calendar reminders.
+**Apple promotional text** (170 max; can be changed any time without review)
+> Built to empower the individual: state and federal law, court rules and forms, with an AI research assistant. Leveling the playing field.
 
-**Apple keywords** (100 max, comma-separated, not shown to users) — 97
-> pro se,self represented,law library,case law,statutes,court rules,legal research,deadlines,habeas
+**Apple keywords** (100 max, not shown to users)
+> pro se,self represented,law library,case law,statutes,court rules,court forms,legal research,habeas
+
+**Icon:** COR in front of a level scale of justice — leveling the playing field.
 
 ---
 
 ## Full description (4,000 max)
 
-OCR Pro Se Legal Resource is the law library and toolkit of A Court of Record Administrative Services, built for people who carry their own case.
+Built to empower the individual.
 
-SEARCH THE LAW
-• Cases, statutes and court rules from every court we have loaded, searchable by words or by citation
-• Citation status on every case — good law, overruled or partly overruled — with the case that changed it
-• "Cited by" lists, and every citation inside each opinion
-• Case summaries written from the opinion's own text
-• Landmark cases, plus an education shelf of videos, podcasts and courses, each labeled with its approach
+Court of Record levels the playing field, supplying you with the same kinds of resources professional attorneys use throughout the United States, with an AI research assistant at your side. It transforms your court experience from a gladiator's fight in the Roman arena into David versus Goliath.
 
-ORGANIZE YOUR MATTER
-• Answer plain-language questions about your case
-• Get a checklist of the documents your court and stage call for, with the rule behind each one
-• Scan court papers with your camera, straight into your matter
-• Upload files that keep going even when your signal drops
-• Track deadlines — you are warned when your date conflicts with a rule in the library
-• Add deadlines and appointments to your phone's calendar
+"And ye shall know the truth, and the truth shall make you free." — John 8:32
+
+THIS PRO SE RESOURCE INCLUDES
+• Federal and state case lookup: [NUMBER] court opinions and growing
+• Full, updated law libraries for all 50 states
+• All 13 federal courts of appeals and every federal district court
+• The Supreme Court's rules and procedure, plus the rules of every court in the United States
+• Court-approved forms for state and federal courts throughout the United States, as fillable PDFs
+• Citation status on every case, with "Cited by" lists and case summaries
+• Private special master consultation where needed, and referral to a licensed attorney
+• Links to podcasts on relevant court opinions
+• Free educational resources, such as Constitution 101 and Genesis
+• Historical documents: every state constitution, the U.S. Constitution and the Declaration of Independence
+• Legal dictionaries: Bouvier's Law Dictionary and Black's Law Dictionary (public-domain editions)
+• An AI research assistant throughout
+
+ON YOUR PHONE
+• Scan court papers with your camera, straight into your case
+• Deadline tracking, with a warning when a date conflicts with a court rule
+• Add deadlines and appointments to your calendar
 • Lock the app with Face ID or your fingerprint
 
-GO FURTHER WITH A PLAN
-• GRAM reviews your matter and lays out the options for your court and stage
-• Tool-created documents for you to review, verify and file yourself
-• Special master sessions on First Amendment church rights and the separation of church and state, by appointment, by text or video
-• Help finding a licensed civil rights or constitutional attorney, with your briefing prepared for them
-
-FREE FOR EVERYONE
-Case search · 3 full cases a day · deadline tracker · community board · landmark cases · educational videos and podcasts
-
-YOUR PRIVACY
-Your folder is encrypted with its own key. We never ask for your Social Security number. Your files are deleted after 90 days without activity, and you can delete them sooner.
+WHY IT EXISTS
+This resource was created to balance the power of We the People by putting the law at your fingertips. All it requires is the courage to stand up for what is right when the truth is on your side.
 
 PLEASE READ
-This app supplies tools. It is not a government court, a law firm or a lawyer, and nothing in it is a substitute for a licensed attorney. You are responsible for checking every citation and every document you file. You must be 18 or older to use it.
+Court of Record supplies tools. It is not a government court, a law firm or a lawyer, and nothing in it is a substitute for a licensed attorney. You are responsible for checking every citation and every document you file. You must be 18 or older.
 
 ---
 
-## Notes for tweaking
-- **Do not name Westlaw or any competitor in store text.** Both stores reject listings that use other companies' trademarks. The comparison banner stays on the website only.
-- **No price amounts or "subscribe on our website" wording in the description.** Prices change, and Apple reviews how apps point to outside purchases (see store/app-store.md).
-- Words like "best", "#1" or "official" are not allowed in either store unless they can be proven.
-- The promotional text (Apple) can be changed any time; everything else is fixed until the next app update.
+## Before submitting: every statement must be true on the day it goes live
+Both stores reject or remove apps whose descriptions promise what the app does not yet do (Apple
+Guideline 2.3.1; Google Play's misleading-claims policy). Check each line against the loaded library:
+- [NUMBER] court opinions — fill in the real count at submission ("millions of" only once true).
+- All 50 states / all federal courts of appeals and district courts / rules of every court.
+- Forms for every court as fillable PDFs — not yet collected (no task for this exists yet).
+- Bouvier's and Black's — only public-domain editions may be included: Bouvier's (19th-century editions)
+  and Black's Law Dictionary 1st (1891) and 2nd (1910) editions. Later Black's editions belong to
+  Thomson Reuters. Confirm each edition's date from its title page.
+- Lines not yet true can be held back for the first release and added in an update.
+
+## Notes
+- No company names (Westlaw etc.) and no prices in store text.
+- The phone's home screen shows the name "Court of Record" under the icon.

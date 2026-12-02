@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">OCR Pro Se Legal Resource</string>
-    <string name="title_activity_main">OCR Pro Se Legal Resource</string>
+    <string name="app_name">Court of Record</string>
+    <string name="title_activity_main">Court of Record</string>
     <string name="package_name">org.acourtofrecord.app</string>
     <string name="custom_url_scheme">org.acourtofrecord.app</string>
 </resources>

@@ -33,7 +33,7 @@ Not collected: location, health, financial account numbers, contacts, browsing h
 Tracking: **No.** No advertising and no third-party analytics.
 
 ## Notes for the App Review team (paste into "App Review Information")
-> OCR Pro Se Legal Resource is the law-library and case-organization app of A Court of Record Administrative Services, for people who represent themselves in court.
+> Court of Record is the law-library and case-organization app of A Court of Record Administrative Services, for people who represent themselves in court.
 >
 > Native features: (1) document scanning with VisionKit — court papers are photographed, straightened and added to the user's matter as a PDF (Matters → a matter → "Scan papers"); (2) push notifications for deadlines, session confirmations and matter updates; (3) Face ID / Touch ID app lock (Account → "Lock the app"); (4) adding deadlines and sessions to the device calendar (Deadlines → "Add to calendar").
 >

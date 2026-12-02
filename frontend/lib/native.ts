@@ -94,7 +94,7 @@ export async function setAppLock(on: boolean): Promise<boolean> {
   if (on) {
     const avail = await NativeBiometric.isAvailable({ useFallback: true } as any).catch(() => ({ isAvailable: false }));
     if (!(avail as any).isAvailable) return false;
-    await NativeBiometric.verifyIdentity({ reason: "Turn on app lock", title: "OCR Pro Se Legal Resource" } as any);
+    await NativeBiometric.verifyIdentity({ reason: "Turn on app lock", title: "Court of Record" } as any);
   }
   const { Preferences } = await import("@capacitor/preferences");
   await Preferences.set({ key: LOCK_KEY, value: on ? "on" : "off" });
@@ -104,7 +104,7 @@ export async function setAppLock(on: boolean): Promise<boolean> {
 export async function unlockApp(): Promise<boolean> {
   try {
     const { NativeBiometric } = await import("@capgo/capacitor-native-biometric");
-    await NativeBiometric.verifyIdentity({ reason: "Unlock your matters", title: "OCR Pro Se Legal Resource", useFallback: true } as any);
+    await NativeBiometric.verifyIdentity({ reason: "Unlock your matters", title: "Court of Record", useFallback: true } as any);
     return true;
   } catch { return false; }
 }
