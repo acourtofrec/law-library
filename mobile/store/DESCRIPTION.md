@@ -54,8 +54,7 @@ ON YOUR PHONE
 WHY IT EXISTS
 This resource was created to balance the power of We the People by putting the law at your fingertips. All it requires is the courage to stand up for what is right when the truth is on your side.
 
-PLEASE READ
-Court of Record supplies tools. It is not a government court, a law firm or a lawyer, and nothing in it is a substitute for a licensed attorney. You are responsible for checking every citation and every document you file. You must be 18 or older.
+You must be 18 or older.
 
 ---
 
