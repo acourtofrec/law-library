@@ -12,14 +12,17 @@ from app.models.community import (  # noqa: F401
     ModerationAction,
 )
 from app.models.library import (  # noqa: F401
-    ChecklistTemplate, Citation, Court, DeadlineRule, DocumentChunk, DocumentSubject,
-    EducationItem, Jurisdiction, LibraryDocument, SavedDocument, Subject,
+    ChecklistTemplate, Citation, Court, DeadlineRule, DocumentChunk, ResourceLink,
+    EducationItem, Jurisdiction, LibraryDocument, SavedDocument,
 )
 from app.models.matters import (  # noqa: F401
     AgentJob, AttorneyReferral, ChecklistItem, Deadline, FolderKey, Intake, KeyUnlockEvent,
     Matter, MatterOption, UploadSession, UserDocument,
 )
 from app.models.devices import DeviceToken  # noqa: F401
+from app.models.research import (  # noqa: F401
+    Docket, DocketEntry, DocumentNote, DocumentTopic, Guide, Judge, ResearchAlert, Topic,
+)
 from app.models.messaging import Message, MessageThread  # noqa: F401
 from app.models.publishing import AuditEvent, PublishedRecord, WebhookDelivery  # noqa: F401
 from app.models.special_master import (  # noqa: F401

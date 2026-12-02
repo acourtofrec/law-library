@@ -170,9 +170,51 @@ async def job_deadlines(db) -> int:
     return n
 
 
+async def job_research_alerts(db) -> int:
+    """Citation, saved-search and docket alerts (2026-12-01 gap list). One message per alert per run,
+    listing what is new since the last check."""
+    from sqlalchemy import func as _f
+    from app.models.library import Citation, LibraryDocument
+    from app.models.research import DocketEntry, ResearchAlert
+    alerts = (await db.execute(select(ResearchAlert).where(ResearchAlert.active.is_(True)))).scalars().all()
+    n = 0
+    t = now()
+    for a in alerts:
+        since = a.last_checked_at
+        items: list[str] = []
+        link = None
+        if a.kind == "citation" and a.document_id:
+            rows = (await db.execute(select(LibraryDocument.title, LibraryDocument.standard_citation)
+                                     .join(Citation, Citation.citing_document_id == LibraryDocument.id)
+                                     .where(Citation.cited_document_id == a.document_id, Citation.created_at > since)
+                                     .limit(20))).all()
+            items = [f"{ti} {c or ''}".strip() for ti, c in rows]
+            link = f"/cases/{a.document_id}"
+        elif a.kind == "search" and a.query:
+            ts = _f.websearch_to_tsquery("english", a.query)
+            rows = (await db.execute(select(LibraryDocument.title, LibraryDocument.standard_citation).where(
+                LibraryDocument.search_vector.op("@@")(ts), LibraryDocument.added_at > since).limit(20))).all()
+            items = [f"{ti} {c or ''}".strip() for ti, c in rows]
+            link = f"/search?q={a.query}"
+        elif a.kind == "docket" and a.docket_id:
+            rows = (await db.execute(select(DocketEntry.entry_number, DocketEntry.description).where(
+                DocketEntry.docket_id == a.docket_id, DocketEntry.created_at > since)
+                .order_by(DocketEntry.entry_number).limit(20))).all()
+            items = [f"#{num}: {desc[:160]}" for num, desc in rows]
+            link = f"/dockets/{a.docket_id}"
+        a.last_checked_at = t
+        if items:
+            db.add(Notification(user_id=a.user_id, kind="research_alert", send_email=True, link=link,
+                                title=a.label, body="\n".join(items)))
+            n += 1
+    await db.commit()
+    return n
+
+
 SCHEDULE = [  # (job, every N seconds)
     (job_webhooks, 30), (job_notify, 30), (job_publish_alerts, 300), (job_retention, 3600),
     (job_board, 3600), (job_accounts, 86400), (job_uploads, 3600), (job_deadlines, 3600),
+    (job_research_alerts, 900),
 ]
 
 

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import CaseExtras from "@/components/CaseExtras";
 import { ErrorNote, RequireSignIn, StatusBadge } from "@/components/ui";
 import { api, fmtDate } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
@@ -68,6 +69,7 @@ function CaseView() {
           </ul>
         </section>
       </div>
+      <CaseExtras c={c} />
     </article>
   );
 }

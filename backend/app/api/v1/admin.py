@@ -141,3 +141,30 @@ async def set_role(body: RoleIn, cur: Current = Depends(require_admin), db: Asyn
     await audit(db, "role.set", actor_type="staff", actor_id=str(cur.id), target_id=str(user.id), role=body.role.value)
     await db.commit()
     return {"role": user.role.value}
+
+
+# ---------------------------------------------------------------- guides review (2026-12-01)
+
+@router.get("/guides")
+async def guides_for_review(cur: Current = Depends(require_admin), db: AsyncSession = DB):
+    from app.models.research import Guide
+    rows = (await db.execute(select(Guide).order_by(Guide.published, Guide.updated_at.desc()))).scalars().all()
+    return [{"slug": g.slug, "title": g.title, "jurisdiction": g.jurisdiction_code, "published": g.published,
+             "summary": g.summary, "body": g.body_md, "steps": g.steps, "sources": g.sources} for g in rows]
+
+
+class GuideDecision(BaseModel):
+    published: bool
+
+
+@router.post("/guides/{slug}")
+async def publish_guide(slug: str, body: GuideDecision, cur: Current = Depends(require_admin), db: AsyncSession = DB):
+    from app.models.research import Guide
+    g = (await db.execute(select(Guide).where(Guide.slug == slug))).scalar_one_or_none()
+    if not g:
+        raise HTTPException(404, "Not found")
+    g.published = body.published
+    await audit(db, "guide.publish" if body.published else "guide.unpublish", actor_type="user",
+                actor_id=str(cur.id), target_type="guide", target_id=str(g.id))
+    await db.commit()
+    return {"ok": True}

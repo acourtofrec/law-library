@@ -83,4 +83,26 @@ function Admin() {
   );
 }
 
-export default function Page() { return <RequireSignIn><Admin /></RequireSignIn>; }
+// Guides written by Roz / GRAM's agents stay unpublished until approved here (2026-12-01).
+function GuideReview() {
+  const [rows, setRows] = useState<any[]>([]);
+  const load = useCallback(() => { api("/admin/guides").then(setRows).catch(() => {}); }, []);
+  useEffect(load, [load]);
+  const set = async (slug: string, published: boolean) => { await api(`/admin/guides/${slug}`, { method: "POST", json: { published } }); load(); };
+  if (rows.length === 0) return null;
+  return (
+    <section className="card space-y-2 mt-4">
+      <h2 className="font-serif font-bold text-navy">Guides</h2>
+      {rows.map((g) => (
+        <details key={g.slug} className="border-t border-navy/10 pt-2">
+          <summary className="cursor-pointer">{g.published ? "✓ " : ""}{g.title} ({g.jurisdiction || "all"})</summary>
+          <pre className="whitespace-pre-wrap text-sm">{g.body}</pre>
+          <ol className="text-sm list-decimal pl-5">{(g.steps || []).map((st: any, i: number) => <li key={i}><strong>{st.title}</strong> {st.body}</li>)}</ol>
+          <button className="btn btn-primary text-sm mt-1" onClick={() => set(g.slug, !g.published)}>{g.published ? "Unpublish" : "Approve and publish"}</button>
+        </details>
+      ))}
+    </section>
+  );
+}
+
+export default function Page() { return <RequireSignIn><Admin /><GuideReview /></RequireSignIn>; }

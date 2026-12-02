@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
 from app.api.internal import agent
-from app.api.v1 import account, admin, auth, billing, board, library, matters, messages, public, special_master
+from app.api.v1 import account, admin, auth, billing, board, library, matters, messages, public, research, special_master
 from app.core.config import get_settings
 from app.db.session import dispose_engine, engine, init_engine
 
@@ -41,7 +41,7 @@ async def headers(request: Request, call_next):
 
 
 for r in (public.router, auth.router, account.router, library.router, matters.router, billing.router,
-          board.router, special_master.router, messages.router, admin.router):
+          board.router, special_master.router, messages.router, admin.router, research.router):
     app.include_router(r, prefix="/api/v1")
 app.include_router(agent.router, prefix="/api")
 

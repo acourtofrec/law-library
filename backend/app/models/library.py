@@ -59,6 +59,14 @@ class DocKind(str, enum.Enum):
     FORM = "form"                  # official court forms
     SECONDARY = "secondary"        # public-domain treatises/encyclopedias (WS-006)
     REFERENCE = "reference"        # the site's own reference articles
+    # 2026-12-01 gap list (GRAM): everything the big services carry, procured by Roz (WS-015+)
+    BRIEF = "brief"                          # briefs, motions, pleadings, trial-court filings
+    LEGISLATIVE_HISTORY = "legislative_history"
+    AG_OPINION = "ag_opinion"                # attorney general opinions
+    ADMIN_DECISION = "admin_decision"        # agency / administrative decisions
+    LAW_REVIEW = "law_review"                # open-access law review articles
+    VERDICT = "verdict"                      # jury verdicts and settlements (public records)
+    INTERNATIONAL = "international"          # foreign and international law
 
 
 class LegalStatus(str, enum.Enum):
@@ -104,6 +112,10 @@ class LibraryDocument(Base):
     text_path: Mapped[str | None] = mapped_column(String(500))
     source_label: Mapped[str | None] = mapped_column(String(120))  # "Official PDF", "CAP scan" ...
     source_url: Mapped[str | None] = mapped_column(String(1000))
+    # Statute / regulation versions: same version_group across editions (WS-012)
+    version_group: Mapped[str | None] = mapped_column(String(80), index=True)
+    edition_label: Mapped[str | None] = mapped_column(String(40))   # "2024 ed.", "2022 ed."
+    author_judge_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("judges.id"), index=True)
     # Oral-argument audio for the case (supremecourt.gov / Oyez), gathered by Roz (WS-009)
     audio_url: Mapped[str | None] = mapped_column(String(1000))
     publication_year: Mapped[int | None] = mapped_column(Integer)   # secondary sources (public domain check)
@@ -157,24 +169,7 @@ class Citation(Base):
     )
     cited_text: Mapped[str] = mapped_column(String(300), nullable=False)   # as written
     normalized: Mapped[str | None] = mapped_column(String(120), index=True)  # standard form
-
-
-class Subject(Base):
-    __tablename__ = "subjects"
-
-    id: Mapped[uuid.UUID] = uuid_pk()
-    code: Mapped[str] = mapped_column(String(60), unique=True, nullable=False)
-    name_key: Mapped[str] = mapped_column(String(120), nullable=False)
-    parent_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("subjects.id"))
-
-
-class DocumentSubject(Base):
-    __tablename__ = "document_subjects"
-    __table_args__ = (UniqueConstraint("document_id", "subject_id"),)
-
-    id: Mapped[uuid.UUID] = uuid_pk()
-    document_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("library_documents.id", ondelete="CASCADE"), index=True)
-    subject_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("subjects.id", ondelete="CASCADE"), index=True)
+    created_at: Mapped[datetime] = ts_now()   # drives citation alerts
 
 
 class SavedDocument(Base):

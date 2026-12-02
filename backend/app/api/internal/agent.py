@@ -283,6 +283,9 @@ class LibraryUpsert(BaseModel):
     cites: list[str] = []
     is_landmark: bool | None = None
     audio_url: str | None = None
+    version_group: str | None = None
+    edition_label: str | None = None
+    author_judge_catalog_id: str | None = None
 
 
 @router.post("/library/documents")
@@ -308,6 +311,12 @@ async def upsert_library(body: LibraryUpsert, agent: str = AGENT, db: AsyncSessi
         d.is_landmark = body.is_landmark
     if body.audio_url is not None:
         d.audio_url = body.audio_url or None
+    if body.version_group is not None:
+        d.version_group, d.edition_label = body.version_group or None, body.edition_label
+    if body.author_judge_catalog_id:
+        from app.models.research import Judge
+        d.author_judge_id = (await db.execute(select(Judge.id).where(
+            Judge.catalog_id == body.author_judge_catalog_id))).scalar()
     await db.flush()
     if body.cites:
         from sqlalchemy import delete
@@ -386,3 +395,159 @@ async def agent_reply(thread_id: uuid.UUID, body: AgentReply, agent: str = AGENT
                         body=None, link=f"/messages?thread={t.id}"))
     await db.commit()
     return {"ok": True}
+
+
+# ---------------------------------------------------------------- research data (WS-015..WS-019)
+
+class JudgeUpsert(BaseModel):
+    catalog_id: str = Field(max_length=80)
+    name: str = Field(max_length=200)
+    court: str | None = None
+    jurisdiction_code: str | None = None
+    position: str | None = None
+    appointed_by: str | None = None
+    start_date: str | None = None
+    end_date: str | None = None
+    biography: str | None = None
+    financial_disclosure_url: str | None = None
+    source_url: str | None = None
+
+
+@router.post("/judges")
+async def upsert_judge(body: JudgeUpsert, agent: str = AGENT, db: AsyncSession = DB):
+    from datetime import date as _date
+    from app.models.research import Judge
+    j = (await db.execute(select(Judge).where(Judge.catalog_id == body.catalog_id))).scalar_one_or_none()
+    if j is None:
+        j = Judge(catalog_id=body.catalog_id, name=body.name)
+        db.add(j)
+    for f in ("name", "court", "position", "appointed_by", "biography", "financial_disclosure_url", "source_url"):
+        setattr(j, f, getattr(body, f))
+    j.jurisdiction_code = body.jurisdiction_code.upper() if body.jurisdiction_code else None
+    j.start_date = _date.fromisoformat(body.start_date) if body.start_date else None
+    j.end_date = _date.fromisoformat(body.end_date) if body.end_date else None
+    await db.commit()
+    return {"id": str(j.id)}
+
+
+class EntryIn(BaseModel):
+    number: int
+    date_filed: str | None = None
+    description: str
+    document_url: str | None = None
+    library_catalog_id: str | None = None
+
+
+class DocketUpsert(BaseModel):
+    catalog_id: str = Field(max_length=80)
+    court: str
+    jurisdiction_code: str | None = None
+    docket_number: str
+    title: str
+    judge_catalog_id: str | None = None
+    date_filed: str | None = None
+    source_url: str | None = None
+    entries: list[EntryIn] = []
+
+
+@router.post("/dockets")
+async def upsert_docket(body: DocketUpsert, agent: str = AGENT, db: AsyncSession = DB):
+    """Idempotent on catalog_id; entries are added or updated by entry number."""
+    from datetime import date as _date
+    from app.models.research import Docket, DocketEntry, Judge
+    d = (await db.execute(select(Docket).where(Docket.catalog_id == body.catalog_id))).scalar_one_or_none()
+    if d is None:
+        d = Docket(catalog_id=body.catalog_id, court=body.court, docket_number=body.docket_number, title=body.title)
+        db.add(d)
+    d.court, d.docket_number, d.title, d.source_url = body.court, body.docket_number, body.title, body.source_url
+    d.jurisdiction_code = body.jurisdiction_code.upper() if body.jurisdiction_code else None
+    d.date_filed = _date.fromisoformat(body.date_filed) if body.date_filed else None
+    if body.judge_catalog_id:
+        d.judge_id = (await db.execute(select(Judge.id).where(Judge.catalog_id == body.judge_catalog_id))).scalar()
+    d.updated_at = datetime.now(timezone.utc)
+    await db.flush()
+    for e in body.entries:
+        row = (await db.execute(select(DocketEntry).where(DocketEntry.docket_id == d.id,
+                                                          DocketEntry.entry_number == e.number))).scalar_one_or_none()
+        if row is None:
+            row = DocketEntry(docket_id=d.id, entry_number=e.number, description=e.description)
+            db.add(row)
+        row.description, row.document_url = e.description, e.document_url
+        row.date_filed = _date.fromisoformat(e.date_filed) if e.date_filed else None
+        if e.library_catalog_id:
+            row.library_document_id = (await db.execute(select(LibraryDocument.id).where(
+                LibraryDocument.catalog_id == e.library_catalog_id))).scalar()
+    await db.commit()
+    return {"id": str(d.id)}
+
+
+class TopicUpsert(BaseModel):
+    code: str = Field(max_length=80, pattern="^[a-z0-9-]+$")
+    name: str = Field(max_length=200)
+    parent_code: str | None = None
+    description: str | None = None
+
+
+@router.post("/topics")
+async def upsert_topic(body: TopicUpsert, agent: str = AGENT, db: AsyncSession = DB):
+    from app.models.research import Topic
+    t = (await db.execute(select(Topic).where(Topic.code == body.code))).scalar_one_or_none()
+    if t is None:
+        t = Topic(code=body.code, name=body.name)
+        db.add(t)
+    t.name, t.description = body.name, body.description
+    t.parent_id = (await db.execute(select(Topic.id).where(Topic.code == body.parent_code))).scalar() if body.parent_code else None
+    await db.commit()
+    return {"id": str(t.id)}
+
+
+class DocTopicIn(BaseModel):
+    catalog_id: str
+    topic_code: str
+    note: str | None = None
+
+
+@router.post("/document-topics")
+async def tag_document(body: DocTopicIn, agent: str = AGENT, db: AsyncSession = DB):
+    from app.models.research import DocumentTopic, Topic
+    doc = (await db.execute(select(LibraryDocument.id).where(LibraryDocument.catalog_id == body.catalog_id))).scalar()
+    top = (await db.execute(select(Topic.id).where(Topic.code == body.topic_code))).scalar()
+    if not doc or not top:
+        raise HTTPException(404, "Document or topic not found")
+    row = (await db.execute(select(DocumentTopic).where(DocumentTopic.document_id == doc,
+                                                        DocumentTopic.topic_id == top))).scalar_one_or_none()
+    if row is None:
+        row = DocumentTopic(document_id=doc, topic_id=top)
+        db.add(row)
+    row.note = body.note
+    await db.commit()
+    return {"ok": True}
+
+
+class GuideUpsert(BaseModel):
+    slug: str = Field(max_length=120, pattern="^[a-z0-9-]+$")
+    title: str = Field(max_length=300)
+    jurisdiction_code: str | None = None
+    summary: str | None = None
+    body_md: str
+    steps: list[dict] = []
+    sources: list[dict] = []
+    sort: int = 100
+    published: bool = False
+
+
+@router.post("/guides")
+async def upsert_guide(body: GuideUpsert, agent: str = AGENT, db: AsyncSession = DB):
+    """Guides are saved unpublished; GRAM publishes from the admin page after review."""
+    from app.models.research import Guide
+    g = (await db.execute(select(Guide).where(Guide.slug == body.slug))).scalar_one_or_none()
+    if g is None:
+        g = Guide(slug=body.slug, title=body.title, body_md=body.body_md)
+        db.add(g)
+    data = body.model_dump()
+    data["jurisdiction_code"] = data["jurisdiction_code"].upper() if data["jurisdiction_code"] else None
+    for k, v in data.items():
+        setattr(g, k, v)
+    g.updated_at = datetime.now(timezone.utc)
+    await db.commit()
+    return {"id": str(g.id)}

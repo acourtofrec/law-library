@@ -9,6 +9,7 @@ from sqlalchemy import select, text
 from tests.conftest import AGENT, last_code, make_user, publish_agreement
 
 API = "/api/v1"
+RUN = uuid.uuid4().hex[:8]
 
 
 async def add_doc(client, title, jur="CT", citation=None, kind="opinion"):
@@ -47,7 +48,7 @@ async def test_under_18_refused(client):
 async def test_search_cited_by_and_free_limit_p1(client):
     a = await add_doc(client, "Marbury Test v. Madison", citation="5 U.S. 137")
     b = await client.post("/api/internal/agent/library/documents", headers=AGENT, json={
-        "catalog_id": "CITER-1", "kind": "opinion", "title": "Citing Case", "jurisdiction_code": "CT",
+        "catalog_id": f"CITER-1-{RUN}", "kind": "opinion", "title": "Citing Case", "jurisdiction_code": "CT",
         "standard_citation": "300 Conn. 1", "full_text": "relies on Marbury", "cites": ["5 U.S. 137"]})
     assert b.status_code == 200
     r = await client.get(f"{API}/library/search", params={"q": "Marbury"})
@@ -277,13 +278,13 @@ async def test_podcasts_balanced_and_resources_directory(client):
 async def test_case_audio_link(client):
     doc = await add_doc(client, "Audio v. Case", jur="US", citation="999 U.S. 1")
     await client.post("/api/internal/agent/library/documents", headers=AGENT, json={
-        "catalog_id": "AUDIO-1", "kind": "opinion", "title": "Audio v. Case 2", "jurisdiction_code": "US",
+        "catalog_id": f"AUDIO-1-{RUN}", "kind": "opinion", "title": "Audio v. Case 2", "jurisdiction_code": "US",
         "audio_url": "https://www.oyez.org/cases/x"})
     u = await make_user(client)
     from app.db import session as s
     from app.models.library import LibraryDocument
     async with s._sessionmaker() as db:
-        d = (await db.execute(select(LibraryDocument).where(LibraryDocument.catalog_id == "AUDIO-1"))).scalar_one()
+        d = (await db.execute(select(LibraryDocument).where(LibraryDocument.catalog_id == f"AUDIO-1-{RUN}"))).scalar_one()
     r = await client.get(f"{API}/library/documents/{d.id}", headers=u["h"])
     assert r.json()["audio_url"] == "https://www.oyez.org/cases/x"
 
@@ -299,3 +300,74 @@ async def test_chat_now_reply_from_gram(client):
     assert msgs[-1]["from"] == "gram"
     pend = (await client.get("/api/internal/agent/messages/pending", headers=AGENT)).json()
     assert not any(p["thread_id"] == tid for p in pend)
+
+
+async def test_cite_check_toa_quotes_and_flags(client):
+    good = await add_doc(client, "Good v. Law", jur="US", citation="111 U.S. 222")
+    bad_id = await add_doc(client, "Old v. Rule", jur="US", citation="333 U.S. 444")
+    await client.post("/api/internal/agent/library/documents", headers=AGENT, json={
+        "catalog_id": f"OVR-1-{RUN}", "kind": "opinion", "title": "Old v. Rule", "jurisdiction_code": "US",
+        "standard_citation": "333 U.S. 444", "status": "overruled", "status_source_citation": "999 U.S. 1"})
+    u = await make_user(client)
+    text = ('As held in Good v. Law, 111 U.S. 222, 225 (1990), "Full text of Good v. Law." '
+            'But see Old v. Rule, 333 U.S. 444 (1950), and Missing v. Case, 555 F.3d 666 (2d Cir. 2009). '
+            'See 42 U.S.C. § 1983. "This sentence appears in no opinion anywhere in the library at all."')
+    r = (await client.post(f"{API}/research/cite-check", headers=u["h"], json={"text": text})).json()
+    by = {c["citation"]: c for c in r["citations"]}
+    assert by["111 U.S. 222"]["status"] == "good_law" and by["111 U.S. 222"]["pins"] == ["225"]
+    assert by["555 F.3d 666"]["status"] == "not_in_library"
+    assert any(c["type"] == "statute" and "1983" in c["citation"] for c in r["citations"])
+    assert [q["verified"] for q in r["quotations"]] == [True, False]
+    assert [c["name"] for c in r["table_of_authorities"]["cases"]][0] == "Good v. Law"
+
+
+async def test_alerts_topics_judges_dockets_guides(client):
+    from app.worker import job_research_alerts
+    from app.db import session as s
+    u = await make_user(client)
+    cited = await add_doc(client, "Followed v. Case", jur="US", citation="700 U.S. 1")
+    assert (await client.post(f"{API}/research/alerts", headers=u["h"], json={"kind": "citation", "document_id": cited})).status_code == 201
+    assert (await client.post(f"{API}/research/alerts", headers=u["h"], json={"kind": "search", "query": f"zebra{RUN}"})).status_code == 201
+    await client.post("/api/internal/agent/judges", headers=AGENT, json={"catalog_id": f"J-1-{RUN}", "name": f"Judge Test {RUN}", "jurisdiction_code": "us",
+                                                                        "financial_disclosure_url": "https://example.org/fd"})
+    await client.post("/api/internal/agent/dockets", headers=AGENT, json={
+        "catalog_id": f"D-1-{RUN}", "court": "D. Conn.", "jurisdiction_code": "US", "docket_number": "3:26-cv-1", "title": f"Case {RUN} v. B",
+        "judge_catalog_id": f"J-1-{RUN}", "entries": [{"number": 1, "description": "Complaint"}]})
+    dk = (await client.get(f"{API}/research/dockets?q=Case {RUN}")).json()[0]
+    assert (await client.post(f"{API}/research/alerts", headers=u["h"], json={"kind": "docket", "docket_id": dk["id"]})).status_code == 201
+    # New activity after the alerts were set
+    await client.post("/api/internal/agent/library/documents", headers=AGENT, json={
+        "catalog_id": f"ZCITER-1-{RUN}", "kind": "opinion", "title": "Zebra v. Citer", "jurisdiction_code": "US",
+        "standard_citation": "701 U.S. 1", "full_text": f"zebra{RUN} crossing", "cites": ["700 U.S. 1"],
+        "author_judge_catalog_id": f"J-1-{RUN}"})
+    await client.post("/api/internal/agent/dockets", headers=AGENT, json={
+        "catalog_id": f"D-1-{RUN}", "court": "D. Conn.", "docket_number": "3:26-cv-1", "title": f"Case {RUN} v. B",
+        "entries": [{"number": 2, "description": "Motion to dismiss"}]})
+    async with s._sessionmaker() as db:
+        n = await job_research_alerts(db)
+    assert n == 3
+    jd = (await client.get(f"{API}/research/judges?q=Judge Test {RUN}")).json()[0]
+    detail = (await client.get(f"{API}/research/judges/{jd['id']}")).json()
+    assert detail["stats"]["opinions"] == 1 and detail["dockets"][0]["docket_number"] == "3:26-cv-1"
+    topics = (await client.get(f"{API}/research/topics")).json()
+    assert any(t["code"] == "habeas-corpus" for t in topics)
+    assert (await client.post("/api/internal/agent/document-topics", headers=AGENT,
+                              json={"catalog_id": f"ZCITER-1-{RUN}", "topic_code": "habeas-corpus", "note": "Point of law."})).status_code == 200
+    assert any(d["title"] == "Zebra v. Citer" for d in (await client.get(f"{API}/research/topics/habeas-corpus")).json()["documents"])
+    await client.post("/api/internal/agent/guides", headers=AGENT, json={"slug": f"fee-waiver-ct-{RUN}", "title": "Asking for a fee waiver",
+                                                                         "body_md": "Steps.", "jurisdiction_code": "ct"})
+    assert all(g["slug"] != f"fee-waiver-ct-{RUN}" for g in (await client.get(f"{API}/research/guides")).json())  # unpublished until GRAM approves
+
+
+async def test_survey_and_versions(client):
+    await client.post("/api/internal/agent/library/documents", headers=AGENT, json={
+        "catalog_id": f"ST-24-{RUN}", "kind": "statute", "title": "Trespass statute", "jurisdiction_code": "CT",
+        "full_text": f"trespass{RUN} is unlawful entry", "version_group": f"CT-53a-107-{RUN}", "edition_label": "2024 ed."})
+    await client.post("/api/internal/agent/library/documents", headers=AGENT, json={
+        "catalog_id": f"ST-22-{RUN}", "kind": "statute", "title": "Trespass statute", "jurisdiction_code": "CT",
+        "full_text": f"trespass{RUN} is entry", "version_group": f"CT-53a-107-{RUN}", "edition_label": "2022 ed."})
+    sv = (await client.get(f"{API}/research/survey?q=trespass{RUN}&kind=statute")).json()
+    ct = next(j for j in sv["jurisdictions"] if j["code"] == "CT")
+    assert len(ct["results"]) == 2
+    ex = (await client.get(f"{API}/research/documents/{ct['results'][0]['id']}/extras")).json()
+    assert [v["edition"] for v in ex["versions"]] == ["2024 ed.", "2022 ed."]

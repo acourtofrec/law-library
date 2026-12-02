@@ -41,7 +41,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   };
 
   const top = [
-    ["/search", t("nav.search")], ["/pricing", t("nav.pricing")], ["/education", t("nav.education")],
+    ["/search", t("nav.search")], ["/research", t("nav.research")], ["/pricing", t("nav.pricing")], ["/education", t("nav.education")],
     ["/education#podcasts", t("nav.podcasts")], ["/resources", t("nav.resources")], ["/board", t("nav.board")],
   ];
   const mine = me ? [
