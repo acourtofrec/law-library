@@ -110,6 +110,29 @@ services:
       backend:
         condition: service_healthy
 
+  # Identical one-way mirror of the Google Drive onto the archive drive (GRAM, 2026-12-01).
+  # Read-only Google access (scope drive.readonly in rclone.conf). Google Docs and Sheets are
+  # exported as .docx / .xlsx so the library sync can read them. The site reads ONLY the library
+  # folders listed in backend/app/services/library_sync.py; case and personal folders are never used.
+  # Start with: docker compose --profile mirror up -d drive-mirror
+  drive-mirror:
+    image: ${RCLONE_IMAGE:-rclone/rclone:1.69.1}
+    profiles: ["mirror"]
+    user: "${CONTAINER_USER:-0:0}"
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        while true; do
+          rclone sync "gdrive:" /mirror --config /config/rclone.conf
+          --drive-export-formats docx,xlsx --fast-list --transfers 8 --checkers 16
+          --log-level INFO;
+          sleep ${MIRROR_INTERVAL_SECONDS:-3600};
+        done
+    volumes:
+      - ${LIBRARY_SOURCE_PATH}:/mirror
+      - ${RCLONE_CONFIG_DIR:-./secrets/rclone}:/config:ro
+
   frontend:
     build:
       context: ./frontend

@@ -211,10 +211,17 @@ async def job_research_alerts(db) -> int:
     return n
 
 
+async def job_library_sync(db) -> int:
+    """Picks up new and changed library files from the Drive mirror (2026-12-01)."""
+    from app.services import library_sync
+    r = await library_sync.run(db)
+    return r.get("files", 0) + r.get("rows", 0)
+
+
 SCHEDULE = [  # (job, every N seconds)
     (job_webhooks, 30), (job_notify, 30), (job_publish_alerts, 300), (job_retention, 3600),
     (job_board, 3600), (job_accounts, 86400), (job_uploads, 3600), (job_deadlines, 3600),
-    (job_research_alerts, 900),
+    (job_research_alerts, 900), (job_library_sync, 3600),
 ]
 
 

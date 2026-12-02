@@ -23,6 +23,16 @@ function CaseView() {
     setSaved(true);
   };
 
+  const download = async () => {
+    try {
+      const r = await fetch(`/api/v1/library/documents/${id}/file`, { credentials: "include" });
+      if (r.status === 402) { window.dispatchEvent(new CustomEvent("paywall", { detail: (await r.json()).detail })); return; }
+      if (!r.ok) throw new Error("The library copy is not available yet.");
+      const url = URL.createObjectURL(await r.blob());
+      window.open(url, "_blank");
+    } catch (x) { setErr(x); }
+  };
+
   if (err) return <ErrorNote error={err} />;
   if (!c) return <p>{t("common.loading")}</p>;
   return (
@@ -37,6 +47,7 @@ function CaseView() {
         <div className="flex gap-2">
           <button className="btn btn-ghost text-sm" onClick={save} disabled={saved}>{saved ? "✓" : t("case.save")}</button>
           {c.source_url && <a className="btn btn-ghost text-sm" href={c.source_url} target="_blank" rel="noreferrer">Official source</a>}
+          {c.has_file && <button className="btn btn-ghost text-sm" onClick={download}>⬇ {c.has_pdf ? "Library PDF" : "Library copy"}</button>}
           {c.audio_url && <a className="btn btn-ghost text-sm" href={c.audio_url} target="_blank" rel="noreferrer">🔊 {t("case.listen")}</a>}
         </div>
       </header>

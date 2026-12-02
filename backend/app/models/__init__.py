@@ -21,7 +21,7 @@ from app.models.matters import (  # noqa: F401
 )
 from app.models.devices import DeviceToken  # noqa: F401
 from app.models.research import (  # noqa: F401
-    Docket, DocketEntry, DocumentNote, DocumentTopic, Guide, Judge, ResearchAlert, Topic,
+    Docket, DocketEntry, DocumentNote, DocumentTopic, Guide, Judge, MirrorFile, ResearchAlert, Topic,
 )
 from app.models.messaging import Message, MessageThread  # noqa: F401
 from app.models.publishing import AuditEvent, PublishedRecord, WebhookDelivery  # noqa: F401

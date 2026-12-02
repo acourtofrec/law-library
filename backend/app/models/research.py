@@ -126,3 +126,18 @@ class Guide(Base):
     sort: Mapped[int] = mapped_column(Integer, default=100, nullable=False)
     published: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     updated_at: Mapped[datetime] = ts_now()
+
+
+class MirrorFile(Base):
+    """Index of library files found in the server's mirror of the Drive (2026-12-01). Lets the sync
+    job pick up only new or changed files, and keeps the link from a file to its library document."""
+    __tablename__ = "mirror_files"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    path: Mapped[str] = mapped_column(String(1000), unique=True, nullable=False)   # relative to the mirror root
+    size: Mapped[int] = mapped_column(Integer, nullable=False)
+    mtime: Mapped[int] = mapped_column(Integer, nullable=False)
+    document_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("library_documents.id", ondelete="SET NULL"))
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="imported")  # imported, skipped, error
+    note: Mapped[str | None] = mapped_column(String(500))
+    seen_at: Mapped[datetime] = ts_now()

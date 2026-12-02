@@ -9,7 +9,7 @@ TEST_DB = os.environ.get("TEST_DATABASE_URL", "postgresql+asyncpg://cor_app:cor_
 os.environ.update({
     "DATABASE_URL": TEST_DB, "APP_ENV": "test",
     "PII_ENCRYPTION_KEY": "11" * 32, "FOLDER_MASTER_KEY": "22" * 32, "LOOKUP_HASH_PEPPER": "pepper",
-    "APP_SECRET_KEY": "secret", "AGENT_MASTER_KEY": "agent-key", "ARCHIVE_ROOT": tempfile.mkdtemp(),
+    "APP_SECRET_KEY": "secret", "AGENT_MASTER_KEY": "agent-key", "ARCHIVE_ROOT": tempfile.mkdtemp(), "LIBRARY_SOURCE_ROOT": tempfile.mkdtemp(),
     "JITSI_APP_SECRET": "jitsi", "JITSI_PUBLIC_URL": "https://meet.example",
 })
 

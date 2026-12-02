@@ -115,11 +115,34 @@ async def read_document(doc_id: uuid.UUID, cur: Current = Depends(verified_user)
         "status_source": doc.status_source_citation, "status_checked_at": doc.status_checked_at,
         "summary": doc.summary, "summary_source": doc.summary_source_note,
         "full_text": doc.full_text, "source_label": doc.source_label, "source_url": doc.source_url,
-        "has_pdf": bool(doc.pdf_path), "audio_url": doc.audio_url,
+        "has_pdf": bool(doc.pdf_path), "has_file": bool(doc.pdf_path or doc.text_path), "audio_url": doc.audio_url,
         "cites": [{"text": t, "document_id": str(i) if i else None} for t, i in cites],
         "cited_by": [{"id": str(i), "title": t, "citation": c} for i, t, c in cited_by],
         "free_cases_today": counted,
     }
+
+
+@router.get("/documents/{doc_id}/file")
+async def document_file(doc_id: uuid.UUID, cur: Current = Depends(verified_user), db: AsyncSession = DB):
+    """The library's own copy (PDF or text) from the Drive mirror. Part of a plan for that
+    jurisdiction; free accounts read the text on the case page (3 a day)."""
+    from pathlib import Path
+    from fastapi.responses import FileResponse
+    row = (await db.execute(select(LibraryDocument, Jurisdiction).outerjoin(
+        Jurisdiction, Jurisdiction.id == LibraryDocument.jurisdiction_id).where(LibraryDocument.id == doc_id))).first()
+    if not row or not (row[0].pdf_path or row[0].text_path):
+        raise HTTPException(404, "No library copy yet")
+    doc, jur = row
+    ent = await get_entitlements(db, cur.user)
+    if not ent.can_read(jur.code if jur else None, bool(jur and jur.kind.value == "federal")):
+        raise paywall("P2", "Downloading the library copy is part of a plan for this jurisdiction.",
+                      jurisdiction=jur.code if jur else None)
+    root = Path(get_settings().library_source_root).resolve()
+    path = (root / (doc.pdf_path or doc.text_path)).resolve()
+    if root not in path.parents or not path.is_file():
+        raise HTTPException(404, "No library copy yet")
+    return FileResponse(path, filename=path.name,
+                        media_type="application/pdf" if path.suffix.lower() == ".pdf" else None)
 
 
 @router.post("/documents/{doc_id}/save")
