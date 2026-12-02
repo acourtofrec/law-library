@@ -14,18 +14,7 @@ Used for both the Apple App Store and Google Play. Limits and counts are shown.
 > Pro Se Legal Resources: state & federal case law, rules and forms. Powered by AI
 
 **Apple promotional text** (170 max; can be changed any time without review)
-> Built to empower the individual: state and federal law, court rules and forms, with an AI research assistant. Leveling the playing field.
-
-**Apple keywords** (100 max, not shown to users)
-> pro se,self represented,law library,case law,statutes,court rules,court forms,legal research,habeas
-
-**Icon:** COR in front of a level scale of justice — leveling the playing field.
-
----
-
-## Full description (4,000 max)
-
-Built to empower the individual.
+> Built to empower the individual.
 
 Court of Record levels the playing field, supplying you with the same kinds of resources professional attorneys use throughout the United States, with an AI research assistant at your side. It transforms your court experience from a gladiator's fight in the Roman arena into David versus Goliath.
 
@@ -33,10 +22,10 @@ Court of Record levels the playing field, supplying you with the same kinds of r
 
 THIS PRO SE RESOURCE INCLUDES
 • Federal and state case lookup: [NUMBER] court opinions and growing
-• Full, updated law libraries for all 50 states: the U.S. Code, the Code of Federal Regulations, and every state's statutes and regulations
+• Full, updated law libraries for all 50 states: every state's statutes and regulations
 • All 13 federal courts of appeals and every federal district court
-• The Supreme Court's rules and procedure, plus the rules, local rules and standing orders of every court in the United States
-• Court-approved forms for state and federal courts throughout the United States, as fillable PDFs
+• The Supreme Court's rules, plus the rules, local rules and standing orders of every court in the United States
+• Court-approved forms for state and federal courts, as fillable PDFs
 • Fee waiver (in forma pauperis) forms, court fee schedules, and the steps to apply
 • Citation status on every case, with "Cited by" lists and case summaries
 • Oral-argument audio for Supreme Court cases
@@ -46,10 +35,34 @@ THIS PRO SE RESOURCE INCLUDES
 • Chat Now: ask the AI research assistant at any time
 • A community board to share what you've learned with other pro se litigants
 • Six court podcasts, two each from the left, the right and the middle ground
-• Free educational courses on the Constitution and on Genesis
-• Historical documents: every state constitution, the U.S. Constitution, the Declaration of Independence, the Articles of Confederation, the Federalist and Anti-Federalist Papers, the Northwest Ordinance, Magna Carta and the records of the 1787 Federal Convention
-• Legal dictionaries: Bouvier's Law Dictionary and Black's Law Dictionary (public-domain editions)
-• An AI research assistant throughout
+• Free courses on the Constitution and on Genesis
+
+THE FEDERAL CODE, TITLE BY TITLE
+Every title of the United States Code and the Code of Federal Regulations, in the current edition plus the two previous editions for comparison. For example:
+• Title 5, Government Organization: the Freedom of Information Act (5 U.S.C. § 552)
+• Title 11, Bankruptcy
+• Title 15, Commerce and Trade: the Fair Debt Collection Practices Act
+• Title 18, Crimes and Criminal Procedure
+• Title 26, the Internal Revenue Code
+• Title 28, Judiciary and Judicial Procedure: habeas corpus (§§ 2241 and 2254) and proceedings in forma pauperis (§ 1915)
+• Title 29, Labor
+• Title 42, Public Health and Welfare: civil rights actions (42 U.S.C. § 1983)
+• Title 52, Voting and Elections
+
+LAW DICTIONARIES
+• Bouvier's Law Dictionary, the classic American law dictionary first published in 1839, including Rawle's revisions of 1897 and 1914. Defines terms as the founding and early generations of American courts used them, such as "habeas corpus," "court of record," "due process of law" and "unalienable."
+• Black's Law Dictionary, first edition (1891) and second edition (1910), with the definitions courts relied on at the turn of the twentieth century, such as "sui juris," "jurisdiction," "void" and "writ."
+
+HISTORICAL FOUNDATION DOCUMENTS
+• Magna Carta (1215), whose promise that no free man shall be imprisoned except by the lawful judgment of his peers or by the law of the land is the root of due process
+• The Petition of Right (1628)
+• The Habeas Corpus Act of 1679, which made the writ a working guarantee against imprisonment without cause
+• The English Bill of Rights (1689)
+• The Mayflower Compact (1620) and the Fundamental Orders of Connecticut (1639)
+• The Declaration of Independence, the Articles of Confederation and the Northwest Ordinance
+• The U.S. Constitution and every state constitution
+• The Federalist and Anti-Federalist Papers
+• Farrand's Records of the Federal Convention of 1787
 
 ON YOUR PHONE
 • Scan court papers with your camera, straight into your case
