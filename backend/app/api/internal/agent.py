@@ -331,7 +331,7 @@ async def upsert_library(body: LibraryUpsert, agent: str = AGENT, db: AsyncSessi
 # ---------------------------------------------------------------- reference directory (WS-010)
 
 class ResourceUpsert(BaseModel):
-    category: str = Field(pattern="^(statutes|rules|local_rules|efiling|courts|fee_waiver|forms|jury_instructions|citation|founding|foia|oral_argument)$")
+    category: str = Field(pattern="^(statutes|rules|local_rules|efiling|courts|fee_waiver|forms|jury_instructions|citation|founding|foia|oral_argument|news)$")
     jurisdiction_code: str | None = Field(None, max_length=10)
     title: str = Field(max_length=300)
     url: str | None = Field(None, max_length=1000)
