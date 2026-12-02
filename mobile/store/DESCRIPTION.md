@@ -33,15 +33,21 @@ Court of Record levels the playing field, supplying you with the same kinds of r
 
 THIS PRO SE RESOURCE INCLUDES
 • Federal and state case lookup: [NUMBER] court opinions and growing
-• Full, updated law libraries for all 50 states
+• Full, updated law libraries for all 50 states: the U.S. Code, the Code of Federal Regulations, and every state's statutes and regulations
 • All 13 federal courts of appeals and every federal district court
-• The Supreme Court's rules and procedure, plus the rules of every court in the United States
+• The Supreme Court's rules and procedure, plus the rules, local rules and standing orders of every court in the United States
 • Court-approved forms for state and federal courts throughout the United States, as fillable PDFs
+• Fee waiver (in forma pauperis) forms, court fee schedules, and the steps to apply
 • Citation status on every case, with "Cited by" lists and case summaries
+• Oral-argument audio for Supreme Court cases
+• E-filing links and a directory of courthouses and clerks' offices
+• Pattern jury instructions, a citation guide, and public-records (FOIA) request guides
 • Private special master consultation where needed, and referral to a licensed attorney
-• Links to podcasts on relevant court opinions
-• Free educational resources, such as Constitution 101 and Genesis
-• Historical documents: every state constitution, the U.S. Constitution and the Declaration of Independence
+• Chat Now: ask the AI research assistant at any time
+• A community board to share what you've learned with other pro se litigants
+• Six court podcasts, two each from the left, the right and the middle ground
+• Free educational courses on the Constitution and on Genesis
+• Historical documents: every state constitution, the U.S. Constitution, the Declaration of Independence, the Articles of Confederation, the Federalist and Anti-Federalist Papers, the Northwest Ordinance, Magna Carta and the records of the 1787 Federal Convention
 • Legal dictionaries: Bouvier's Law Dictionary and Black's Law Dictionary (public-domain editions)
 • An AI research assistant throughout
 

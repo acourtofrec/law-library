@@ -104,6 +104,8 @@ class LibraryDocument(Base):
     text_path: Mapped[str | None] = mapped_column(String(500))
     source_label: Mapped[str | None] = mapped_column(String(120))  # "Official PDF", "CAP scan" ...
     source_url: Mapped[str | None] = mapped_column(String(1000))
+    # Oral-argument audio for the case (supremecourt.gov / Oyez), gathered by Roz (WS-009)
+    audio_url: Mapped[str | None] = mapped_column(String(1000))
     publication_year: Mapped[int | None] = mapped_column(Integer)   # secondary sources (public domain check)
     copyright_status: Mapped[str | None] = mapped_column(String(40))
     copyright_reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -207,6 +209,26 @@ class EducationItem(Base):
     language: Mapped[str] = mapped_column(String(5), default="en", nullable=False)
     tags: Mapped[list[str]] = mapped_column(ARRAY(String(60)), default=list)
     related_document_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("library_documents.id"))
+    active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    created_at: Mapped[datetime] = ts_now()
+
+
+class ResourceLink(Base):
+    """Reference directory (GRAM, 2026-12-01): statutes and regulations, e-filing, courthouses and
+    clerks, fee waivers, local rules, jury instructions, citation guide, founding documents, FOIA,
+    oral-argument audio. jurisdiction_code None = federal / nationwide."""
+    __tablename__ = "resource_links"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    category: Mapped[str] = mapped_column(String(40), index=True, nullable=False)
+    jurisdiction_code: Mapped[str | None] = mapped_column(String(10), index=True)
+    title: Mapped[str] = mapped_column(String(300), nullable=False)
+    url: Mapped[str | None] = mapped_column(String(1000))
+    address: Mapped[str | None] = mapped_column(String(500))
+    phone: Mapped[str | None] = mapped_column(String(40))
+    notes: Mapped[str | None] = mapped_column(Text)
+    sort: Mapped[int] = mapped_column(Integer, default=100, nullable=False)
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     created_at: Mapped[datetime] = ts_now()
 

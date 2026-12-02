@@ -36,6 +36,7 @@ function CaseView() {
         <div className="flex gap-2">
           <button className="btn btn-ghost text-sm" onClick={save} disabled={saved}>{saved ? "✓" : t("case.save")}</button>
           {c.source_url && <a className="btn btn-ghost text-sm" href={c.source_url} target="_blank" rel="noreferrer">Official source</a>}
+          {c.audio_url && <a className="btn btn-ghost text-sm" href={c.audio_url} target="_blank" rel="noreferrer">🔊 {t("case.listen")}</a>}
         </div>
       </header>
       {c.summary && (

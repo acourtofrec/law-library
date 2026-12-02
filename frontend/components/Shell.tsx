@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
+import ChatNow from "./ChatNow";
 import NativeBridge from "./NativeBridge";
 import { PaywallModal } from "./ui";
 
@@ -41,7 +42,7 @@ export default function Shell({ children }: { children: ReactNode }) {
 
   const top = [
     ["/search", t("nav.search")], ["/pricing", t("nav.pricing")], ["/education", t("nav.education")],
-    ["/board", t("nav.board")],
+    ["/education#podcasts", t("nav.podcasts")], ["/resources", t("nav.resources")], ["/board", t("nav.board")],
   ];
   const mine = me ? [
     ["/matters", t("nav.matters")], ["/deadlines", t("nav.deadlines")], ["/messages", t("nav.messages")],
@@ -121,6 +122,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           </button>
         </nav>
       </div>
+      <ChatNow />
       <PaywallModal />
       <NativeBridge />
     </>

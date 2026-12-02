@@ -282,6 +282,7 @@ class LibraryUpsert(BaseModel):
     status_source_citation: str | None = None
     cites: list[str] = []
     is_landmark: bool | None = None
+    audio_url: str | None = None
 
 
 @router.post("/library/documents")
@@ -305,6 +306,8 @@ async def upsert_library(body: LibraryUpsert, agent: str = AGENT, db: AsyncSessi
         d.status_checked_at = datetime.now(timezone.utc)
     if body.is_landmark is not None:
         d.is_landmark = body.is_landmark
+    if body.audio_url is not None:
+        d.audio_url = body.audio_url or None
     await db.flush()
     if body.cites:
         from sqlalchemy import delete
@@ -314,3 +317,72 @@ async def upsert_library(body: LibraryUpsert, agent: str = AGENT, db: AsyncSessi
             db.add(Citation(citing_document_id=d.id, cited_document_id=target, cited_text=c, normalized=c))
     await db.commit()
     return {"id": str(d.id)}
+
+
+# ---------------------------------------------------------------- reference directory (WS-010)
+
+class ResourceUpsert(BaseModel):
+    category: str = Field(pattern="^(statutes|rules|local_rules|efiling|courts|fee_waiver|forms|jury_instructions|citation|founding|foia|oral_argument)$")
+    jurisdiction_code: str | None = Field(None, max_length=10)
+    title: str = Field(max_length=300)
+    url: str | None = Field(None, max_length=1000)
+    address: str | None = Field(None, max_length=500)
+    phone: str | None = Field(None, max_length=40)
+    notes: str | None = None
+    sort: int = 100
+    active: bool = True
+
+
+@router.post("/resources")
+async def upsert_resource(body: ResourceUpsert, agent: str = AGENT, db: AsyncSession = DB):
+    """Idempotent on (category, jurisdiction, title). Marks the link checked now."""
+    from app.models.library import ResourceLink
+    code = body.jurisdiction_code.upper() if body.jurisdiction_code else None
+    r = (await db.execute(select(ResourceLink).where(
+        ResourceLink.category == body.category, ResourceLink.title == body.title,
+        ResourceLink.jurisdiction_code.is_(None) if code is None else ResourceLink.jurisdiction_code == code,
+    ))).scalar_one_or_none()
+    if r is None:
+        r = ResourceLink(category=body.category, jurisdiction_code=code, title=body.title)
+        db.add(r)
+    r.url, r.address, r.phone, r.notes = body.url, body.address, body.phone, body.notes
+    r.sort, r.active, r.verified_at = body.sort, body.active, datetime.now(timezone.utc)
+    await db.commit()
+    return {"id": str(r.id)}
+
+
+# ---------------------------------------------------------------- Chat Now / GRAM messages
+
+@router.get("/messages/pending")
+async def pending_messages(agent: str = AGENT, db: AsyncSession = DB):
+    """Chat Now and member-to-GRAM threads whose latest message is from the member."""
+    from app.models.messaging import Message, MessageThread
+    threads = (await db.execute(select(MessageThread).where(MessageThread.kind.in_(["gram", "chat_now"]))
+                                .order_by(MessageThread.last_message_at.desc().nulls_last()).limit(200))).scalars().all()
+    out = []
+    for t in threads:
+        last = (await db.execute(select(Message).where(Message.thread_id == t.id)
+                                 .order_by(Message.created_at.desc()).limit(1))).scalar_one_or_none()
+        if last and last.sender_kind == "user":
+            out.append({"thread_id": str(t.id), "kind": t.kind, "subject": t.subject,
+                        "message": decrypt(last.body_encrypted).decode(), "at": last.created_at})
+    return out
+
+
+class AgentReply(BaseModel):
+    body: str = Field(min_length=1, max_length=20000)
+
+
+@router.post("/messages/{thread_id}/reply", status_code=201)
+async def agent_reply(thread_id: uuid.UUID, body: AgentReply, agent: str = AGENT, db: AsyncSession = DB):
+    from app.core.crypto import encrypt
+    from app.models.messaging import Message, MessageThread
+    t = await db.get(MessageThread, thread_id)
+    if not t or t.kind not in ("gram", "chat_now"):
+        raise HTTPException(404, "Not found")
+    db.add(Message(thread_id=t.id, sender_kind="gram", body_encrypted=encrypt(body.body)))
+    t.last_message_at = datetime.now(timezone.utc)
+    db.add(Notification(user_id=t.user_id, kind="message", title="New reply from GRAM",
+                        body=None, link=f"/messages?thread={t.id}"))
+    await db.commit()
+    return {"ok": True}

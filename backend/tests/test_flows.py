@@ -257,3 +257,45 @@ async def test_board_block_hides_posts(client):
     await client.post(f"{API}/board/users/{b['username']}/block", headers=a["h"])
     posts = (await client.get(f"{API}/board/threads/{tid}", headers=a["h"])).json()["posts"]
     assert [p["body"] for p in posts] == ["A says"]
+
+
+async def test_podcasts_balanced_and_resources_directory(client):
+    pods = (await client.get(f"{API}/library/education?kind=podcast")).json()
+    labels = sorted(p["approach"] for p in pods)
+    assert labels == ["Left", "Left", "Middle ground", "Middle ground", "Right", "Right"]
+    assert len((await client.get(f"{API}/library/education?kind=course")).json()) == 4
+    r = await client.post("/api/internal/agent/resources", headers=AGENT, json={
+        "category": "efiling", "jurisdiction_code": "ct", "title": "Connecticut Judicial Branch e-services",
+        "url": "https://www.jud.ct.gov"})
+    assert r.status_code == 200, r.text
+    ct = (await client.get(f"{API}/library/resources?category=efiling&jurisdiction=CT")).json()["items"]
+    assert {i["title"] for i in ct} >= {"PACER (federal court records and e-filing)", "Connecticut Judicial Branch e-services"}
+    ny = (await client.get(f"{API}/library/resources?category=efiling&jurisdiction=NY")).json()["items"]
+    assert all(i["jurisdiction"] is None for i in ny)
+
+
+async def test_case_audio_link(client):
+    doc = await add_doc(client, "Audio v. Case", jur="US", citation="999 U.S. 1")
+    await client.post("/api/internal/agent/library/documents", headers=AGENT, json={
+        "catalog_id": "AUDIO-1", "kind": "opinion", "title": "Audio v. Case 2", "jurisdiction_code": "US",
+        "audio_url": "https://www.oyez.org/cases/x"})
+    u = await make_user(client)
+    from app.db import session as s
+    from app.models.library import LibraryDocument
+    async with s._sessionmaker() as db:
+        d = (await db.execute(select(LibraryDocument).where(LibraryDocument.catalog_id == "AUDIO-1"))).scalar_one()
+    r = await client.get(f"{API}/library/documents/{d.id}", headers=u["h"])
+    assert r.json()["audio_url"] == "https://www.oyez.org/cases/x"
+
+
+async def test_chat_now_reply_from_gram(client):
+    u = await make_user(client)
+    tid = (await client.post(f"{API}/messages/threads", headers=u["h"], json={"kind": "chat_now", "body": "Where are fee waiver forms?"})).json()["id"]
+    pend = (await client.get("/api/internal/agent/messages/pending", headers=AGENT)).json()
+    assert any(p["thread_id"] == tid and "fee waiver" in p["message"] for p in pend)
+    r = await client.post(f"/api/internal/agent/messages/{tid}/reply", headers=AGENT, json={"body": "See Resources, fee waivers."})
+    assert r.status_code == 201
+    msgs = (await client.get(f"{API}/messages/threads/{tid}", headers=u["h"])).json()["messages"]
+    assert msgs[-1]["from"] == "gram"
+    pend = (await client.get("/api/internal/agent/messages/pending", headers=AGENT)).json()
+    assert not any(p["thread_id"] == tid for p in pend)

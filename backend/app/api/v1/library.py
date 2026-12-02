@@ -115,7 +115,7 @@ async def read_document(doc_id: uuid.UUID, cur: Current = Depends(verified_user)
         "status_source": doc.status_source_citation, "status_checked_at": doc.status_checked_at,
         "summary": doc.summary, "summary_source": doc.summary_source_note,
         "full_text": doc.full_text, "source_label": doc.source_label, "source_url": doc.source_url,
-        "has_pdf": bool(doc.pdf_path),
+        "has_pdf": bool(doc.pdf_path), "audio_url": doc.audio_url,
         "cites": [{"text": t, "document_id": str(i) if i else None} for t, i in cites],
         "cited_by": [{"id": str(i), "title": t, "citation": c} for i, t, c in cited_by],
         "free_cases_today": counted,
@@ -173,4 +173,28 @@ async def education(kind: str | None = None, db: AsyncSession = DB):
         q = q.where(EducationItem.kind == kind)
     rows = (await db.execute(q.order_by(EducationItem.created_at.desc()))).scalars().all()
     return [{"id": str(e.id), "kind": e.kind.value, "title": e.title, "provider": e.provider, "url": e.url,
-             "embed": e.embed_allowed, "approach": e.approach_label, "language": e.language} for e in rows]
+             "embed": e.embed_allowed, "approach": e.approach_label, "language": e.language,
+             "tags": e.tags or []} for e in rows]
+
+
+RESOURCE_CATEGORIES = ["statutes", "rules", "local_rules", "efiling", "courts", "fee_waiver", "forms",
+                       "jury_instructions", "citation", "founding", "foia", "oral_argument"]
+
+
+@router.get("/resources")
+async def resources(category: str | None = None, jurisdiction: str | None = None, db: AsyncSession = DB):
+    """Reference directory, free for everyone. With a jurisdiction, returns that state's entries
+    plus the federal / nationwide ones."""
+    from sqlalchemy import or_
+    from app.models.library import ResourceLink
+    q = select(ResourceLink).where(ResourceLink.active.is_(True))
+    if category:
+        q = q.where(ResourceLink.category == category)
+    if jurisdiction:
+        q = q.where(or_(ResourceLink.jurisdiction_code.is_(None),
+                        ResourceLink.jurisdiction_code == jurisdiction.upper()))
+    rows = (await db.execute(q.order_by(ResourceLink.category, ResourceLink.jurisdiction_code.nulls_first(),
+                                        ResourceLink.sort, ResourceLink.title))).scalars().all()
+    return {"categories": RESOURCE_CATEGORIES, "items": [
+        {"id": str(r.id), "category": r.category, "jurisdiction": r.jurisdiction_code, "title": r.title,
+         "url": r.url, "address": r.address, "phone": r.phone, "notes": r.notes} for r in rows]}
