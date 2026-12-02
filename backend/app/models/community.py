@@ -109,3 +109,14 @@ class BoardRule(Base):
     language: Mapped[str] = mapped_column(String(5), default="en", nullable=False)
     text: Mapped[str] = mapped_column(Text, nullable=False)
     published_at: Mapped[datetime] = ts_now()
+
+
+class BoardBlock(Base):
+    """A user hides another user's posts (required for community features in the app stores)."""
+    __tablename__ = "board_blocks"
+    __table_args__ = (UniqueConstraint("user_id", "blocked_user_id"),)
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    blocked_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    created_at: Mapped[datetime] = ts_now()

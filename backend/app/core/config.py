@@ -79,6 +79,10 @@ class Settings(BaseSettings):
     twilio_auth_token: str = ""
     twilio_from_number: str = ""
 
+    # Push alerts (Firebase Cloud Messaging; reaches Android and iPhone)
+    fcm_project_id: str = ""
+    fcm_service_account_file: str = ""
+
     # Video
     jitsi_public_url: str = ""
     jitsi_app_id: str = "court_of_record"

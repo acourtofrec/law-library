@@ -84,6 +84,7 @@ services:
     volumes:
       - ${ARCHIVE_STORAGE_PATH}:/archive
       - ${LIBRARY_SOURCE_PATH}:/library_source:ro
+      - ${FCM_SECRET_DIR:-./secrets}:/srv/secrets:ro
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -104,6 +105,7 @@ services:
     volumes:
       - ${ARCHIVE_STORAGE_PATH}:/archive
       - ${LIBRARY_SOURCE_PATH}:/library_source:ro
+      - ${FCM_SECRET_DIR:-./secrets}:/srv/secrets:ro
     depends_on:
       backend:
         condition: service_healthy

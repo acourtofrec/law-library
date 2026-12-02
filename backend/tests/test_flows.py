@@ -224,3 +224,36 @@ async def test_prices_match_gram_decisions(client):
     tiers = {t["code"]: t["price_cents"] for t in (await client.get(f"{API}/billing/tiers")).json()["tiers"]}
     assert tiers == {"free": 0, "state": 3999, "federal": 5999, "federal_state": 7999, "full_admin": 13999,
                      "member_gram": 2999, "special_master": 20999, "session_extra": 8999, "session_member": 4999}
+
+
+async def test_phone_registers_for_push_alerts(client):
+    u = await make_user(client)
+    tok = "fcm-token-" + "x" * 40
+    r = await client.post(f"{API}/account/devices", headers=u["h"], json={"token": tok, "platform": "ios"})
+    assert r.status_code == 200
+    assert (await client.post(f"{API}/account/devices", headers=u["h"], json={"token": tok, "platform": "windows"})).status_code == 400
+    from app.db import session as s
+    from app.models.devices import DeviceToken
+    async with s._sessionmaker() as db:
+        d = (await db.execute(select(DeviceToken).where(DeviceToken.token == tok))).scalar_one()
+        assert d.platform == "ios" and d.disabled_at is None
+
+
+async def test_board_block_hides_posts(client):
+    from app.db import session as s
+    from app.models.community import BoardCategory
+    async with s._sessionmaker() as db:
+        cat = BoardCategory(kind="subject", code=f"b{uuid.uuid4().hex[:6]}", name_key="board.general")
+        db.add(cat)
+        await db.commit()
+        cid = str(cat.id)
+    brd = await publish_agreement("BRD")
+    a, b = await make_user(client), await make_user(client)
+    for u in (a, b):
+        await client.post(f"{API}/account/agreements/{brd}/accept", headers=u["h"])
+    tid = (await client.post(f"{API}/board/threads", headers=a["h"], json={"category_id": cid, "title": "Topic", "body": "A says"})).json()["id"]
+    await client.post(f"{API}/board/threads/{tid}/posts", headers=b["h"], json={"body": "B says"})
+    assert len((await client.get(f"{API}/board/threads/{tid}", headers=a["h"])).json()["posts"]) == 2
+    await client.post(f"{API}/board/users/{b['username']}/block", headers=a["h"])
+    posts = (await client.get(f"{API}/board/threads/{tid}", headers=a["h"])).json()["posts"]
+    assert [p["body"] for p in posts] == ["A says"]

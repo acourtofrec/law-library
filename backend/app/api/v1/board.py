@@ -12,12 +12,12 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import DB, Current, require_moderator, verified_user
+from app.api.deps import DB, Current, optional_user, require_moderator, verified_user
 from app.core.config import get_settings
 from app.models.accounts import Notification, User
 from app.models.agreements import AgreementAcceptance, AgreementVersion
 from app.models.community import (
-    BoardCategory, BoardLike, BoardMention, BoardPost, BoardReport, BoardRule, BoardThread, ModerationAction,
+    BoardBlock, BoardCategory, BoardLike, BoardMention, BoardPost, BoardReport, BoardRule, BoardThread, ModerationAction,
 )
 
 router = APIRouter(prefix="/board", tags=["board"])
@@ -90,7 +90,7 @@ async def new_thread(body: ThreadIn, cur: Current = Depends(verified_user), db: 
 
 
 @router.get("/threads/{thread_id}")
-async def get_thread(thread_id: uuid.UUID, db: AsyncSession = DB):
+async def get_thread(thread_id: uuid.UUID, db: AsyncSession = DB, cur: Current | None = Depends(optional_user)):
     t = await db.get(BoardThread, thread_id)
     if not t or t.removed_at:
         raise HTTPException(404, "Not found")
@@ -99,6 +99,10 @@ async def get_thread(thread_id: uuid.UUID, db: AsyncSession = DB):
         select(BoardPost, User.username, likes.c.n).outerjoin(User, User.id == BoardPost.author_id)
         .outerjoin(likes, likes.c.post_id == BoardPost.id)
         .where(BoardPost.thread_id == t.id).order_by(BoardPost.created_at))).all()
+    blocked = set()
+    if cur:
+        blocked = set((await db.execute(select(BoardBlock.blocked_user_id).where(BoardBlock.user_id == cur.id))).scalars())
+    rows = [r for r in rows if r[0].author_id not in blocked]
     return {"id": str(t.id), "title": t.title, "locked": t.locked, "posts": [
         {"id": str(p.id), "author": "Board assistant (AI)" if p.is_bot else u,
          "body": "[removed by moderator]" if p.removed_at else p.body, "removed": bool(p.removed_at),
@@ -126,6 +130,28 @@ async def reply(thread_id: uuid.UUID, body: PostIn, cur: Current = Depends(verif
                             link=f"/board/threads/{t.id}"))
     await db.commit()
     return {"id": str(p.id)}
+
+
+@router.post("/users/{username}/block")
+async def block(username: str, cur: Current = Depends(verified_user), db: AsyncSession = DB):
+    """Hide everything this user posts, for you only."""
+    other = (await db.execute(select(User).where(User.username == username))).scalar_one_or_none()
+    if not other or other.id == cur.id:
+        raise HTTPException(404, "Not found")
+    await db.execute(insert(BoardBlock).values(id=uuid.uuid4(), user_id=cur.id, blocked_user_id=other.id)
+                     .on_conflict_do_nothing())
+    await db.commit()
+    return {"blocked": username}
+
+
+@router.delete("/users/{username}/block")
+async def unblock(username: str, cur: Current = Depends(verified_user), db: AsyncSession = DB):
+    from sqlalchemy import delete
+    other = (await db.execute(select(User).where(User.username == username))).scalar_one_or_none()
+    if other:
+        await db.execute(delete(BoardBlock).where(BoardBlock.user_id == cur.id, BoardBlock.blocked_user_id == other.id))
+        await db.commit()
+    return {"blocked": False}
 
 
 @router.post("/posts/{post_id}/like")

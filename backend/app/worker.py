@@ -26,7 +26,8 @@ from app.models.accounts import Notification, Role, User
 from app.models.community import BoardThread
 from app.models.matters import Deadline, Matter, MatterStatus, UploadSession, UserDocument
 from app.models.publishing import PublishedRecord, PublishStatus, WebhookDelivery
-from app.services import storage
+from app.models.devices import DeviceToken
+from app.services import push, storage
 from app.services.audit import build_webhook
 from app.services.messaging_out import send_email, send_sms
 
@@ -72,6 +73,11 @@ async def job_notify(db) -> int:
                 await send_email(decrypt(u.email_encrypted).decode(), n.title, text)
             if n.send_sms and u.phone_verified_at and u.phone_encrypted:
                 await send_sms(decrypt(u.phone_encrypted).decode(), n.title[:150])
+            if push.enabled():
+                toks = (await db.execute(select(DeviceToken.token).where(
+                    DeviceToken.user_id == u.id, DeviceToken.disabled_at.is_(None)))).scalars().all()
+                for dead in await push.send(list(toks), n.title, n.body, n.link):
+                    await db.execute(update(DeviceToken).where(DeviceToken.token == dead).values(disabled_at=now()))
         except Exception as e:  # noqa: BLE001
             log.warning("notify failed %s: %s", n.id, e)
             continue

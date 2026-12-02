@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
+import NativeBridge from "./NativeBridge";
 import { PaywallModal } from "./ui";
 
 export default function Shell({ children }: { children: ReactNode }) {
@@ -121,6 +122,7 @@ export default function Shell({ children }: { children: ReactNode }) {
         </nav>
       </div>
       <PaywallModal />
+      <NativeBridge />
     </>
   );
 }

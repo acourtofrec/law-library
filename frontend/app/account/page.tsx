@@ -4,6 +4,7 @@ import { ErrorNote, PageTitle, RequireSignIn } from "@/components/ui";
 import { api, fmtDate } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
+import { appLockEnabled, isNativeApp, setAppLock } from "@/lib/native";
 
 function AccountView() {
   const { t } = useI18n();
@@ -14,6 +15,8 @@ function AccountView() {
   const [reqs, setReqs] = useState<any[]>([]);
   const [receipts, setReceipts] = useState<any[]>([]);
   const [err, setErr] = useState<any>(null);
+  const [lock, setLock] = useState(false);
+  useEffect(() => { appLockEnabled().then(setLock); }, []);
 
   const load = () => {
     api("/billing/subscriptions").then(setSubs).catch(() => {});
@@ -42,6 +45,12 @@ function AccountView() {
         <p className="text-sm">Text-message sign-in: {me.phone_verified ? "on" : "not set up"}</p>
       </section>
 
+      {isNativeApp() && (
+        <section className="card flex items-center justify-between">
+          <span>Lock the app with Face ID or fingerprint</span>
+          <button className={`btn ${lock ? "btn-primary" : "btn-ghost"}`} onClick={async () => setLock(await setAppLock(!lock).catch(() => lock))}>{lock ? "On" : "Off"}</button>
+        </section>
+      )}
       <section className="card">
         <h2 className="font-serif font-bold text-navy mb-2">Plans</h2>
         {subs.length === 0 && <p className="text-sm">Free account.</p>}

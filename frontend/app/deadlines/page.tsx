@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { ErrorNote, PageTitle, RequireSignIn } from "@/components/ui";
 import { api, fmtDate } from "@/lib/api";
+import { addToCalendar } from "@/lib/native";
 import { useI18n } from "@/lib/i18n";
 
 function Deadlines() {
@@ -54,7 +55,10 @@ function Deadlines() {
       {warn && <p className="card border-amber-400 bg-amber-50"><strong>{t("deadlines.warning")}:</strong> {warn}</p>}
       {rows.map((d) => (
         <div key={d.id} className={`card ${d.conflict ? "border-amber-400" : ""}`}>
-          <strong>{d.title}</strong> · {fmtDate(d.due_on)}
+          <div className="flex justify-between gap-2 items-start">
+            <span><strong>{d.title}</strong> · {fmtDate(d.due_on)}</span>
+            <button className="btn btn-ghost text-sm" onClick={() => { const [y, m, dd] = d.due_on.split("-").map(Number); addToCalendar(`Due: ${d.title}`, new Date(y, m - 1, dd)); }}>Add to calendar</button>
+          </div>
           {d.note && <p className="text-sm text-amber-900">{d.note}</p>}
         </div>
       ))}

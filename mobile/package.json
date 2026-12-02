@@ -1,0 +1,30 @@
+{
+  "name": "court-of-record-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "iPhone and Android apps for A Court of Record Administrative Services: a native shell around the website with document scanning, push alerts, Face ID / fingerprint lock and calendar.",
+  "scripts": {
+    "sync": "cap sync",
+    "android": "cap open android",
+    "ios": "cap open ios",
+    "assets": "capacitor-assets generate --iconBackgroundColor '#1f2f4f' --splashBackgroundColor '#f6f1e6'"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.0.0",
+    "@capacitor/app": "9.0.2",
+    "@capacitor/browser": "9.0.2",
+    "@capacitor/core": "9.0.0",
+    "@capacitor/ios": "9.0.0",
+    "@capacitor/preferences": "9.0.2",
+    "@capacitor/push-notifications": "9.0.2",
+    "@capacitor/splash-screen": "9.0.2",
+    "@capacitor/status-bar": "9.0.2",
+    "@capgo/capacitor-document-scanner": "9.0.0",
+    "@capgo/capacitor-native-biometric": "9.0.0",
+    "@ebarooni/capacitor-calendar": "8.12.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.0.0",
+    "typescript": "5.8.3"
+  }
+}

@@ -3,6 +3,7 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ErrorNote, PageTitle, RequireSignIn } from "@/components/ui";
 import { api, fmtDate } from "@/lib/api";
+import { isNativeApp, scanToPdf } from "@/lib/native";
 import { useI18n } from "@/lib/i18n";
 
 /** Chunked, resumable upload: if the phone loses signal, it continues from the server's position. */
@@ -51,6 +52,16 @@ function MatterView() {
     setErr(null); setProgress(0);
     try { await uploadFile(f, id, setProgress); load(); } catch (x) { setErr(x); } finally { setProgress(null); e.target.value = ""; }
   };
+  const scan = async () => {
+    setErr(null);
+    try {
+      const pdf = await scanToPdf();
+      if (!pdf) return;
+      setProgress(0);
+      await uploadFile(pdf, id, setProgress);
+      load();
+    } catch (x) { setErr(x); } finally { setProgress(null); }
+  };
   const evaluate = async () => { await api(`/matters/${id}/evaluate`, { method: "POST" }); load(); };
   const choose = async (optId: string) => { try { await api(`/matters/${id}/options/${optId}/select`, { method: "POST" }); load(); } catch {} };
   const referral = async () => {
@@ -95,6 +106,7 @@ function MatterView() {
           {progress === null ? t("matters.upload") : `${progress}%`}
           <input type="file" className="hidden" onChange={onFile} disabled={progress !== null} accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.txt" />
         </label>
+        {isNativeApp() && <button className="btn btn-ghost ml-2" onClick={scan} disabled={progress !== null}>📷 Scan papers</button>}
         {["checklist", "uploads"].includes(m.status) && <button className="btn btn-primary ml-2" onClick={evaluate}>{t("matters.evaluate")}</button>}
       </section>
 

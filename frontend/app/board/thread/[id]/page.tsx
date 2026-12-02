@@ -25,6 +25,10 @@ export default function Thread() {
     catch (x: any) { if (x?.detail?.agreement === "BRD") setAgree(true); else setErr(x); }
   };
   const like = async (pid: string) => { await api(`/board/posts/${pid}/like`, { method: "POST" }); load(); };
+  const block = async (username: string) => {
+    if (!confirm(`Hide everything ${username} posts? You can undo this later.`)) return;
+    await api(`/board/users/${encodeURIComponent(username)}/block`, { method: "POST" }); load();
+  };
   const report = async (pid: string) => {
     const reason = prompt("Which rule does this post break, and why?");
     if (reason) await api(`/board/posts/${pid}/report`, { method: "POST", json: { reason } });
@@ -43,6 +47,9 @@ export default function Thread() {
             <div className="flex gap-2 text-sm mt-2">
               <button className="btn btn-ghost min-h-11" onClick={() => like(p.id)}>♥ {p.likes}</button>
               <button className="btn btn-ghost min-h-11" onClick={() => report(p.id)}>{t("board.report")}</button>
+              {p.author && p.author !== me.username && !p.author.includes("(AI)") && (
+                <button className="btn btn-ghost min-h-11" onClick={() => block(p.author)}>Block</button>
+              )}
             </div>
           )}
         </div>

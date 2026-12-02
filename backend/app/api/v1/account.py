@@ -12,6 +12,7 @@ from app.core.crypto import decrypt, encrypt, lookup_hash
 from app.core.security import ip_hash, new_totp_secret, totp_uri, verify_totp
 from app.models.accounts import MfaCredential, MfaKind, Notification, RequestLog, User
 from app.models.agreements import AgreementAcceptance, AgreementVersion
+from app.models.devices import DeviceToken
 from app.services.audit import audit
 from app.services.entitlements import get_entitlements
 from app.services.messaging_out import send_sms
@@ -145,3 +146,31 @@ async def previous_requests(cur: Current = Depends(current_user), db: AsyncSessi
     rows = (await db.execute(select(RequestLog).where(RequestLog.user_id == cur.id)
                              .order_by(RequestLog.requested_on.desc()))).scalars().all()
     return [{"title": r.title, "date": r.requested_on} for r in rows]
+
+
+class DeviceIn(BaseModel):
+    token: str
+    platform: str
+
+
+@router.post("/devices")
+async def register_device(body: DeviceIn, cur: Current = Depends(current_user), db: AsyncSession = DB):
+    """The iPhone / Android app registers this phone for push alerts."""
+    if body.platform not in ("ios", "android") or not 20 <= len(body.token) <= 512:
+        raise HTTPException(400, "Unknown device")
+    d = (await db.execute(select(DeviceToken).where(DeviceToken.token == body.token))).scalar_one_or_none()
+    now = datetime.now(timezone.utc)
+    if d is None:
+        db.add(DeviceToken(user_id=cur.id, token=body.token, platform=body.platform))
+    else:
+        d.user_id, d.platform, d.last_seen_at, d.disabled_at = cur.id, body.platform, now, None
+    await db.commit()
+    return {"registered": True}
+
+
+@router.delete("/devices")
+async def unregister_devices(cur: Current = Depends(current_user), db: AsyncSession = DB):
+    await db.execute(update(DeviceToken).where(DeviceToken.user_id == cur.id)
+                     .values(disabled_at=datetime.now(timezone.utc)))
+    await db.commit()
+    return {"ok": True}

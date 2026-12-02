@@ -5,6 +5,7 @@ import { ErrorNote, Markdown, PageTitle } from "@/components/ui";
 import { api, money } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
+import { isNativeApp, openOnWebsite } from "@/lib/native";
 
 const NAMES: Record<string, string> = {
   free: "Free account", state: "State library (one state)", federal: "Federal library", federal_state: "Federal + State",
@@ -41,6 +42,8 @@ export default function Pricing() {
   const buy = async (code: string) => {
     setErr(null); setMsg("");
     if (!me) { location.href = "/signup"; return; }
+    // Inside the iPhone / Android apps, plans are bought on the website (see mobile/README.md)
+    if (isNativeApp()) { await openOnWebsite(`/pricing?plan=${code}`); return; }
     try {
       const r = await api("/billing/checkout", { method: "POST", json: { tier_code: code, state_code: code.includes("state") ? state : null } });
       if (r.redirect_url) { location.href = r.redirect_url; return; }

@@ -8,7 +8,7 @@ from app.models.billing import (  # noqa: F401
     DailyCaseCounter, Payment, PaywallEvent, Subscription, Tier, TierPrice,
 )
 from app.models.community import (  # noqa: F401
-    BoardCategory, BoardLike, BoardMention, BoardPost, BoardReport, BoardRule, BoardThread,
+    BoardBlock, BoardCategory, BoardLike, BoardMention, BoardPost, BoardReport, BoardRule, BoardThread,
     ModerationAction,
 )
 from app.models.library import (  # noqa: F401
@@ -19,6 +19,7 @@ from app.models.matters import (  # noqa: F401
     AgentJob, AttorneyReferral, ChecklistItem, Deadline, FolderKey, Intake, KeyUnlockEvent,
     Matter, MatterOption, UploadSession, UserDocument,
 )
+from app.models.devices import DeviceToken  # noqa: F401
 from app.models.messaging import Message, MessageThread  # noqa: F401
 from app.models.publishing import AuditEvent, PublishedRecord, WebhookDelivery  # noqa: F401
 from app.models.special_master import (  # noqa: F401

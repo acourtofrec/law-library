@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ErrorNote, Markdown, PageTitle, RequireSignIn } from "@/components/ui";
 import { api, fmtDate } from "@/lib/api";
+import { addToCalendar } from "@/lib/native";
 import { useI18n } from "@/lib/i18n";
 
 function SpecialMaster() {
@@ -64,6 +65,9 @@ function SpecialMaster() {
             {s.starts_at ? new Date(s.starts_at).toLocaleString() : "Emergency"} · {s.mode} · {s.status}
             {s.decline_reason && <p className="text-amber-900">{s.decline_reason}</p>}
             {s.status === "confirmed" && s.mode === "video" && <button className="btn btn-primary text-xs ml-2" onClick={() => joinVideo(s.id)}>Join video</button>}
+            {s.status === "confirmed" && s.starts_at && (
+              <button className="btn btn-ghost text-xs ml-2" onClick={() => addToCalendar("Special master session", new Date(s.starts_at), new Date(new Date(s.starts_at).getTime() + 3600e3))}>Add to calendar</button>
+            )}
           </div>
         ))}
         {sessions.some((s) => s.status === "completed") && (
