@@ -15,7 +15,10 @@ async def site():
     s = get_settings()
     return {"name": s.app_site_name, "languages": s.app_languages, "default_language": s.app_default_language,
             "price_label": s.price_label, "price_note": s.price_note,
-            "free_full_cases_per_day": s.free_full_cases_per_day}
+            "free_full_cases_per_day": s.free_full_cases_per_day,
+            "app_store_url": s.app_store_url or None, "play_store_url": s.play_store_url or None,
+            "social": [{"name": n.strip(), "url": u.strip()} for n, _, u in
+                       (p.partition("=") for p in s.social_links.split(",")) if n.strip() and u.strip().startswith("https://")]}
 
 
 @router.get("/agreements/{code}")

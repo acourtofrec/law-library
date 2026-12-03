@@ -20,6 +20,10 @@ class Settings(BaseSettings):
     app_timezone: str = "America/New_York"
 
     # Storage
+    # Store and social links shown in the site footer (blank = hidden until the account exists)
+    app_store_url: str = ""
+    play_store_url: str = ""
+    social_links: str = ""     # "Facebook=https://...,YouTube=https://...,X=https://..."
     archive_root: str = "/archive"
     library_source_root: str = "/library_source"
     max_upload_bytes: int = 200 * 1024 * 1024      # per file

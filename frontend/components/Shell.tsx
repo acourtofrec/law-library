@@ -12,6 +12,8 @@ import { PaywallModal } from "./ui";
 export default function Shell({ children }: { children: ReactNode }) {
   const { t, lang, setLang } = useI18n();
   const { me, refresh } = useSession();
+  const [site, setSite] = useState<any>(null);
+  useEffect(() => { api("/site").then(setSite).catch(() => {}); }, []);
   const path = usePathname();
   const router = useRouter();
   const [more, setMore] = useState(false);
@@ -94,6 +96,16 @@ export default function Shell({ children }: { children: ReactNode }) {
 
         <footer className="bg-navy-dark/95 text-white/80 text-xs">
           <div className="mx-auto max-w-6xl px-4 py-4 space-y-1">
+            {(site?.app_store_url || site?.play_store_url) && (
+              <p className="flex gap-3 flex-wrap items-center">
+                <span>{t("footer.getapp")}</span>
+                {site.app_store_url && <a className="underline" href={site.app_store_url} target="_blank" rel="noreferrer">App Store</a>}
+                {site.play_store_url && <a className="underline" href={site.play_store_url} target="_blank" rel="noreferrer">Google Play</a>}
+              </p>
+            )}
+            {site?.social?.length > 0 && (
+              <p className="flex gap-3 flex-wrap">{site.social.map((l: any) => <a key={l.url} className="underline" href={l.url} target="_blank" rel="noreferrer me">{l.name}</a>)}</p>
+            )}
             <p>{t("site.notcourt")}</p>
             <p>© {new Date().getFullYear()} A Court of Record</p>
           </div>

@@ -97,7 +97,7 @@ function MatterView() {
         {m.documents.map((d: any) => (
           <div key={d.id} className="text-sm flex justify-between gap-2 border-b last:border-0 py-1">
             <div>
-              <a className="underline" href={`/api/v1/documents/${d.id}/download`}>{d.filename}</a> · {d.stage.replace("_", " ")}
+              <a className="underline" href={`/api/v1/documents/${d.id}/download`}>{d.filename}</a> · {d.stage.replace("_", " ")}{d.ocr === "done" ? " · text read" : d.ocr === "pending" ? " · reading text…" : ""}
               {d.tool_created && <p className="text-xs text-amber-800">{t("matters.toolnotice")}</p>}
             </div>
           </div>

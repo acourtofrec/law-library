@@ -99,7 +99,7 @@ async def get_matter(matter_id: uuid.UUID, cur: Current = Depends(verified_user)
         "checklist": [{"id": str(i.id), "name": i.name, "rule": i.rule_citation, "where": i.where_to_get,
                        "state": i.state.value} for i in items],
         "documents": [{"id": str(d.id), "filename": d.filename, "origin": d.origin, "stage": d.stage.value,
-                       "size": d.size_bytes, "tool_created": d.tool_created,
+                       "size": d.size_bytes, "tool_created": d.tool_created, "ocr": d.ocr_status,
                        "notice": TOOL_NOTICE if d.tool_created else None} for d in docs],
     }
 
@@ -188,7 +188,8 @@ async def upload_complete(upload_id: uuid.UUID, cur: Current = Depends(verified_
     doc_id = uuid.uuid4()
     rel, digest = await storage.write_encrypted(cur.id, doc_id, data, key)
     await asyncio.to_thread(lambda: path.unlink(missing_ok=True))
-    mime = "application/pdf" if data[:4] == b"%PDF" else "application/octet-stream"
+    mime = ("application/pdf" if data[:4] == b"%PDF" else "image/jpeg" if data[:3] == b"\xff\xd8\xff"
+            else "image/png" if data[:8] == b"\x89PNG\r\n\x1a\n" else "application/octet-stream")
     doc = UserDocument(id=doc_id, user_id=cur.id, matter_id=up.matter_id, origin="upload", filename=up.filename,
                        storage_path=rel, mime_type=mime, size_bytes=len(data), sha256=digest)
     db.add(doc)

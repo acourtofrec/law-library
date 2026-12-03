@@ -76,3 +76,10 @@ async def delete_user_file(relative: str) -> None:
 async def delete_user_folder(user_id: uuid.UUID) -> None:
     p = root() / "users" / str(user_id)
     await asyncio.to_thread(lambda: shutil.rmtree(p, ignore_errors=True))
+
+
+async def write_encrypted_named(user_id: uuid.UUID, name: str, data: bytes, key: bytes) -> str:
+    """Same as write_encrypted, for companion files such as OCR text."""
+    path = user_dir(user_id) / name
+    await asyncio.to_thread(_encrypt_to, path, data, key)
+    return str(path.relative_to(root()))

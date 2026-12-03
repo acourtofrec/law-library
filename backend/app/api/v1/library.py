@@ -201,7 +201,7 @@ async def education(kind: str | None = None, db: AsyncSession = DB):
 
 
 RESOURCE_CATEGORIES = ["statutes", "rules", "local_rules", "efiling", "courts", "fee_waiver", "forms",
-                       "jury_instructions", "citation", "founding", "foia", "oral_argument", "news"]
+                       "jury_instructions", "citation", "founding", "foia", "oral_argument", "news", "process_servers"]
 
 
 @router.get("/resources")

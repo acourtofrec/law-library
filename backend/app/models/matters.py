@@ -118,6 +118,8 @@ class UserDocument(Base):
     size_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False)
     sha256: Mapped[str] = mapped_column(String(64), nullable=False)
     ocr_status: Mapped[str] = mapped_column(String(20), default="pending", nullable=False)
+    # pending -> text_layer (already readable) | done (OCR text saved) | no_text | failed | not_applicable
+    ocr_text_path: Mapped[str | None] = mapped_column(String(500))   # encrypted, same folder key
     stage: Mapped[DocStage] = mapped_column(str_enum(DocStage, "doc_stage"), default=DocStage.SUBMITTED)
     tool_created: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)  # AG1 §3 notice shown
     created_at: Mapped[datetime] = ts_now()

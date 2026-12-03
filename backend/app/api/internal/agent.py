@@ -115,6 +115,20 @@ async def get_document(matter_id: uuid.UUID, doc_id: uuid.UUID, unlock_id: uuid.
     return Response(data, media_type=d.mime_type)
 
 
+@router.get("/matters/{matter_id}/documents/{doc_id}/text")
+async def get_document_text(matter_id: uuid.UUID, doc_id: uuid.UUID, unlock_id: uuid.UUID,
+                            agent: str = AGENT, db: AsyncSession = DB):
+    """The OCR text of a scan or photo (or the PDF's own text layer)."""
+    await _open_unlock(db, unlock_id, matter_id)
+    d = await db.get(UserDocument, doc_id)
+    if not d or d.matter_id != matter_id:
+        raise HTTPException(404, "Not found")
+    if not d.ocr_text_path:
+        return {"status": d.ocr_status, "text": None}
+    _, key = await storage.folder_key_for(db, d.user_id)
+    return {"status": d.ocr_status, "text": (await storage.read_decrypted(d.ocr_text_path, key)).decode("utf8", "replace")}
+
+
 class HandoffIn(BaseModel):
     unlock_id: uuid.UUID
     to_agent: AgentName
@@ -331,7 +345,7 @@ async def upsert_library(body: LibraryUpsert, agent: str = AGENT, db: AsyncSessi
 # ---------------------------------------------------------------- reference directory (WS-010)
 
 class ResourceUpsert(BaseModel):
-    category: str = Field(pattern="^(statutes|rules|local_rules|efiling|courts|fee_waiver|forms|jury_instructions|citation|founding|foia|oral_argument|news)$")
+    category: str = Field(pattern="^(statutes|rules|local_rules|efiling|courts|fee_waiver|forms|jury_instructions|citation|founding|foia|oral_argument|news|process_servers)$")
     jurisdiction_code: str | None = Field(None, max_length=10)
     title: str = Field(max_length=300)
     url: str | None = Field(None, max_length=1000)
