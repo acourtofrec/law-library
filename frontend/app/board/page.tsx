@@ -10,6 +10,7 @@ const CAT_NAMES: Record<string, string> = {
   "board.cat.rights": "Constitutional rights", "board.cat.family": "Family matters", "board.cat.criminal": "Criminal matters",
   "board.cat.property": "Property and housing", "board.cat.federal": "Federal courts", "board.cat.state": "State courts",
   "board.cat.appeals": "Appeals", "board.cat.help": "Using this site",
+  "board.cat.suggestions": "Suggestions for this site",
 };
 
 export default function Board() {

@@ -18,7 +18,9 @@ export default function Category() {
   const [agree, setAgree] = useState(false);
   const [err, setErr] = useState<any>(null);
 
+  const [cat, setCat] = useState<any>(null);
   useEffect(() => { api(`/board/categories/${category}/threads`).then(setThreads).catch(() => {}); }, [category]);
+  useEffect(() => { api("/board/categories").then((cs: any[]) => setCat(cs.find((c) => c.id === category))).catch(() => {}); }, [category]);
 
   const post = async (e?: React.FormEvent) => {
     e?.preventDefault(); setErr(null);
@@ -33,6 +35,12 @@ export default function Category() {
   return (
     <div className="space-y-4">
       <PageTitle>{t("board.title")}</PageTitle>
+      {cat?.code === "site-suggestions" && (
+        <div className="card border-gold bg-gold/10">
+          <p className="font-serif text-lg font-bold text-navy">This site was created to help you. Please tell us how we can, or how we have.</p>
+          <p className="text-sm">Requests, ideas, problems and thanks are all welcome here. A Court of Record reads every post.</p>
+        </div>
+      )}
       {threads.map((th) => (
         <Link key={th.id} href={`/board/thread/${th.id}`} className="card block hover:border-gold">
           <strong className="text-navy">{th.title}</strong>

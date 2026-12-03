@@ -27,9 +27,10 @@ class Role(str, enum.Enum):
     SPECIAL_MASTER = "special_master"
     MODERATOR = "moderator"
     DEACON = "deacon"
+    NOTARY = "notary"                # staff notary public (2026-12-02)
 
 
-STAFF_ROLES = {Role.ADMIN, Role.SPECIAL_MASTER, Role.MODERATOR, Role.DEACON}
+STAFF_ROLES = {Role.ADMIN, Role.SPECIAL_MASTER, Role.MODERATOR, Role.DEACON, Role.NOTARY}
 
 
 class MfaKind(str, enum.Enum):

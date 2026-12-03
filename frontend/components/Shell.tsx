@@ -47,9 +47,10 @@ export default function Shell({ children }: { children: ReactNode }) {
     ["/education#podcasts", t("nav.podcasts")], ["/resources", t("nav.resources")], ["/board", t("nav.board")],
   ];
   const mine = me ? [
-    ["/matters", t("nav.matters")], ["/deadlines", t("nav.deadlines")], ["/messages", t("nav.messages")], ["/sharing", t("nav.sharing")],
+    ["/matters", t("nav.matters")], ["/deadlines", t("nav.deadlines")], ["/messages", t("nav.messages")], ["/sharing", t("nav.sharing")], ["/services", t("nav.services")],
     ["/special-master", t("nav.special")], ["/account", t("nav.account")],
     ...(me.role === "admin" ? [["/admin", t("nav.admin")]] : []),
+    ...(me.role === "admin" || me.role === "notary" ? [["/services/staff", t("nav.staffqueue")]] : []),
   ] : [];
   const bottom = [
     ["/", t("nav.home"), "⌂"], ["/search", t("nav.search"), "⌕"], ["/matters", t("nav.matters"), "▤"],
@@ -106,6 +107,7 @@ export default function Shell({ children }: { children: ReactNode }) {
             {site?.social?.length > 0 && (
               <p className="flex gap-3 flex-wrap">{site.social.map((l: any) => <a key={l.url} className="underline" href={l.url} target="_blank" rel="noreferrer me">{l.name}</a>)}</p>
             )}
+            <p><Link className="underline" href="/board">{t("footer.suggest")}</Link></p>
             <p>{t("site.notcourt")}</p>
             <p>© {new Date().getFullYear()} A Court of Record</p>
           </div>

@@ -24,6 +24,12 @@ class Settings(BaseSettings):
     app_store_url: str = ""
     play_store_url: str = ""
     social_links: str = ""     # "Facebook=https://...,YouTube=https://...,X=https://..."
+    # Member services (GRAM, 2026-12-02)
+    notary_fee_cents_per_act: int = 1000        # C.G.S. § 3-95 cap as amended by P.A. 26-81 (eff. 2026-07-01)
+    print_cents_per_page: int = 100             # each printed page, every copy
+    print_handling_cents: int = 1000            # per order
+    postage_estimate_cents: int = 1390          # Priority Mail Flat Rate Envelope, retail, from 2026-10-05 (temporary)
+    print_same_day_cutoff: str = "14:00"        # orders paid before this time (America/New_York) mail that day
     archive_root: str = "/archive"
     library_source_root: str = "/library_source"
     max_upload_bytes: int = 200 * 1024 * 1024      # per file

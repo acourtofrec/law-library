@@ -30,3 +30,4 @@ from app.models.special_master import (  # noqa: F401
 )
 
 from app.db.base import Base  # noqa: E402,F401
+from app.models.services import NotaryRequest, NotaryRule, PrintOrder  # noqa: F401,E402

@@ -96,6 +96,9 @@ async def _mark_paid(db: AsyncSession, provider_ref: str) -> None:
         sub = await db.get(Subscription, pay.subscription_id)
         sub.status = SubscriptionStatus.ACTIVE
         sub.current_period_end = datetime.now(timezone.utc) + timedelta(days=31)
+    if pay.purpose in ("notary", "print_mail"):
+        from app.api.v1.services import on_paid
+        await on_paid(db, pay)
     await audit(db, "payment.succeeded", actor_type="system", target_type="payment", target_id=str(pay.id))
 
 
