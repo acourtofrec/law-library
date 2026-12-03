@@ -16,8 +16,8 @@ from app.models.library import (  # noqa: F401
     EducationItem, Jurisdiction, LibraryDocument, SavedDocument,
 )
 from app.models.matters import (  # noqa: F401
-    AgentJob, AttorneyReferral, ChecklistItem, Deadline, FolderKey, Intake, KeyUnlockEvent,
-    Matter, MatterOption, UploadSession, UserDocument,
+    AgentJob, AttorneyReferral, ChecklistItem, Deadline, FolderKey, FolderShare, Intake, KeyUnlockEvent,
+    Matter, MatterOption, ShareAccessLog, UploadSession, UserDocument,
 )
 from app.models.devices import DeviceToken  # noqa: F401
 from app.models.research import (  # noqa: F401

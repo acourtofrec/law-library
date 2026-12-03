@@ -229,3 +229,33 @@ class AgentJob(Base):
     handed_off_from_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("agent_jobs.id"))
     created_at: Mapped[datetime] = ts_now()
     updated_at: Mapped[datetime] = ts_updated()
+
+
+class FolderShare(Base):
+    """Member-to-member sharing of a folder or one case (GRAM, 2026-12-02). The owner decides each
+    request: allow once (one viewing session), allow always (until revoked), or deny. View only."""
+    __tablename__ = "folder_shares"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    owner_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    viewer_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    matter_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("matters.id", ondelete="CASCADE"))  # None = whole folder
+    mode: Mapped[str | None] = mapped_column(String(20))          # one_time, permanent
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="requested")
+    # requested, granted, denied, revoked, used (one-time session over)
+    note: Mapped[str | None] = mapped_column(String(500))
+    requested_at: Mapped[datetime] = ts_now()
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    first_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ShareAccessLog(Base):
+    """Every look at shared files, shown to the owner."""
+    __tablename__ = "share_access_log"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    share_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("folder_shares.id", ondelete="CASCADE"), index=True)
+    action: Mapped[str] = mapped_column(String(40), nullable=False)     # list, open_case, download
+    target: Mapped[str | None] = mapped_column(String(300))
+    at: Mapped[datetime] = ts_now()

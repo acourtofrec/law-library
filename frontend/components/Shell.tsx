@@ -45,7 +45,7 @@ export default function Shell({ children }: { children: ReactNode }) {
     ["/education#podcasts", t("nav.podcasts")], ["/resources", t("nav.resources")], ["/board", t("nav.board")],
   ];
   const mine = me ? [
-    ["/matters", t("nav.matters")], ["/deadlines", t("nav.deadlines")], ["/messages", t("nav.messages")],
+    ["/matters", t("nav.matters")], ["/deadlines", t("nav.deadlines")], ["/messages", t("nav.messages")], ["/sharing", t("nav.sharing")],
     ["/special-master", t("nav.special")], ["/account", t("nav.account")],
     ...(me.role === "admin" ? [["/admin", t("nav.admin")]] : []),
   ] : [];
